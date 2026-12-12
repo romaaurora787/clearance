@@ -131,7 +131,7 @@ python -m clearance ledger demo_ledger.jsonl --html ledger.html    # verify + re
 - **9 of 28 servers (32%, 95% CI 18–51%) carry the lethal trifecta on their own**, and 8 of 28 (29%) pair untrusted input with command execution.
 - **Install any two side by side and 58% of pairs give the agent the trifecta**; 68% of pairs are TOP SECRET.
 - 4% of pairs create a trifecta neither server has alone: you only see it if you vet the whole agent, not each server.
-The sample isn't random and the classifier is keyword-based, so treat these as indicative.
+The 28 servers aren't a random sample (the random-sample study above is) and the classifier is keyword-based, so treat these as indicative.
 
 ## Vetting rules
 | Rule | Severity | Fires when |
