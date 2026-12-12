@@ -1,6 +1,6 @@
 # The world on trial: vetting 28 real public MCP servers
 
-*Tool names and descriptions were read from each server's public source code (text only; nothing installed or run) and classified with Clearance's keyword taxonomy. Intervals are Wilson 95%. The sample is the official reference servers plus popular dedicated servers, chosen before looking at their tools: it is not random, so read the numbers as indicative. Cleaning: 37 servers collected; frameworks, test servers, non-tool-shaped names and servers with under 2 tools removed, leaving 28 servers and 629 tools.*
+*Tool names and descriptions were read from each server's public source code (text only; nothing installed or run) and classified with Double-O Trust's keyword taxonomy. Intervals are Wilson 95%. The sample is the official reference servers plus popular dedicated servers, chosen before looking at their tools: it is not random, so read the numbers as indicative. Cleaning: 37 servers collected; frameworks, test servers, non-tool-shaped names and servers with under 2 tools removed, leaving 28 servers and 629 tools.*
 
 ## How common is each power?
 

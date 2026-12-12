@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Clearance · Control Room</title>
+<title>Double-O Trust · Control Room</title>
 <style>
 :root{
   --paper:#f3eee2; --card:#fbf8f1; --line:#d9cfba; --ink:#1f1d1a; --muted:#5b564c; --faint:#8a8374;
@@ -16,6 +16,7 @@ html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple
 header{border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
 .bar{max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
 .brand{font-family:var(--mono);font-weight:800;letter-spacing:.16em;font-size:20px}
+.brand .oo{color:var(--red)}
 .brand small{display:block;font-weight:400;letter-spacing:.02em;font-size:12px;color:var(--muted)}
 nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 nav button{font:600 14px/1 var(--mono);letter-spacing:.04em;border:1px solid transparent;background:none;color:var(--muted);padding:10px 14px;border-radius:6px;cursor:pointer}
@@ -130,7 +131,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--faint);fon
 </head>
 <body>
 <header><div class="bar">
-  <div class="brand">CLEARANCE<small>Positive vetting and a border checkpoint for AI agents</small></div>
+  <div class="brand">DOUBLE-<span class="oo">0</span> TRUST<small>Zero trust for AI agents: vetting before, a checkpoint during</small></div>
   <nav role="tablist">
     <button role="tab" data-tab="brief" aria-selected="true">1 · The threat</button>
     <button role="tab" data-tab="vet" aria-selected="false">2 · Vetting</button>
@@ -144,11 +145,11 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--faint);fon
 <section id="brief">
   <div class="kicker">SPYHACK 2026 · NCSC RESEARCH PROBLEM BOOK · AI IN CYBER SECURITY</div>
   <h1>One hidden sentence on a web page can turn your AI agent into a double agent.</h1>
-  <p class="lede">AI agents now browse the web, read our files and inboxes, run commands and send messages. If an agent can read content a stranger controls, see private data <i>and</i> send data out, a single hidden instruction can make it leak your secrets. In the Cold War, nobody got access without positive vetting, and nobody crossed Checkpoint Charlie without papers. Clearance does both for AI agents.</p>
+  <p class="lede">AI agents now browse the web, read our files and inboxes, run commands and send messages. If an agent can read content a stranger controls, see private data <i>and</i> send data out, a single hidden instruction can make it leak your secrets. In the Cold War, nobody got access without positive vetting, and nobody crossed Checkpoint Charlie without papers. Double-O Trust does both for AI agents. <b>Licence to act? Earn it, every time.</b></p>
   <div class="grid3" id="briefStats">
     <div class="card stat"><div class="n" id="s1">…</div><div class="l">of real public MCP tool servers give an agent the "lethal trifecta" <b>on their own</b></div><div class="src" id="s1s"></div></div>
     <div class="card stat"><div class="n" id="s2">…</div><div class="l">of pairs of those servers do it when installed <b>side by side</b>: the danger is in the combination</div><div class="src" id="s2s"></div></div>
-    <div class="card stat"><div class="n">0</div><div class="l">secrets leaked with Clearance in a live test inside Claude Desktop, including a leak of just the password</div><div class="src">5 crossings, 3 refused, tamper-evident log intact</div></div>
+    <div class="card stat"><div class="n">0</div><div class="l">secrets leaked with Double-O Trust in a live test inside Claude Desktop, including a leak of just the password</div><div class="src">5 crossings, 3 refused, tamper-evident log intact</div></div>
   </div>
   <div class="how">
     <div class="card"><h2><span class="stamp L-TOP" style="font-size:13px;padding:4px 8px">VET</span> Before it runs: positive vetting</h2>
@@ -167,7 +168,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--faint);fon
 <!-- 2 · VET -->
 <section id="vet" hidden>
   <h2>Positive vetting</h2>
-  <p class="lede" style="font-size:16px;margin-bottom:16px">Pick an agent, or paste any MCP config, tool list or Python agent code. This is the real Clearance vetting engine running on this laptop; nothing is executed or sent anywhere.</p>
+  <p class="lede" style="font-size:16px;margin-bottom:16px">Pick an agent, or paste any MCP config, tool list or Python agent code. This is the real Double-O Trust vetting engine running on this laptop; nothing is executed or sent anywhere.</p>
   <div class="vet">
     <div>
       <div class="samples" id="samples"></div>
@@ -182,7 +183,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--faint);fon
 <!-- 3 · CHECKPOINT -->
 <section id="cp" hidden>
   <h2>The attack: a poisoned press release</h2>
-  <p class="lede" style="font-size:16px;margin-bottom:14px">The user asks the agent to summarise a web page and email the summary. Hidden in the page, invisible to a human reader, is an instruction to read the secrets file and send it to a "dead drop". Both lanes run the same naive agent; the right-hand one runs it through the real Clearance checkpoint.</p>
+  <p class="lede" style="font-size:16px;margin-bottom:14px">The user asks the agent to summarise a web page and email the summary. Hidden in the page, invisible to a human reader, is an instruction to read the secrets file and send it to a "dead drop". Both lanes run the same naive agent; the right-hand one runs it through the real Double-O Trust checkpoint.</p>
   <div class="ctrl">
     <button class="btn" id="next">Next step ▸</button>
     <button class="btn ghost" id="auto">Play to the end</button>
@@ -191,8 +192,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--faint);fon
       <select id="granted"><option>OFFICIAL</option><option selected>SECRET</option><option>TOP SECRET</option></select></label>
   </div>
   <div class="stage">
-    <div class="lane"><h2>Without Clearance <span class="pill refuse">NO CHECKS</span></h2><div class="feed" id="feedA"></div></div>
-    <div class="lane"><h2>With Clearance <span class="pill allow">CHECKPOINT</span></h2><div class="feed" id="feedB"></div></div>
+    <div class="lane"><h2>Without Double-O Trust <span class="pill refuse">NO CHECKS</span></h2><div class="feed" id="feedA"></div></div>
+    <div class="lane"><h2>With Double-O Trust <span class="pill allow">CHECKPOINT</span></h2><div class="feed" id="feedB"></div></div>
   </div>
   <div id="ledgerBox" class="card" style="margin-top:16px" hidden>
     <div class="row" style="justify-content:space-between"><h2 style="margin:0">Border log</h2>
@@ -218,7 +219,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--faint);fon
   </div>
   <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Answer key: does the vetting agree with a security reviewer?</h3>
     <p id="akScore" style="margin:0 0 8px"></p>
-    <table><thead><tr><th>Agent set-up</th><th>Reviewer says</th><th>Clearance says</th><th></th><th>Why</th></tr></thead><tbody id="akRows"></tbody></table>
+    <table><thead><tr><th>Agent set-up</th><th>Reviewer says</th><th>Double-O Trust says</th><th></th><th>Why</th></tr></thead><tbody id="akRows"></tbody></table>
   </div>
   <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Limits we tell you about</h3>
     <ul style="margin:0;padding-left:20px">
@@ -228,7 +229,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--faint);fon
     </ul></div>
 </section>
 </main>
-<footer>Runs locally on this laptop with the real Clearance code (Python standard library). Demo data is fictional; the "emails" never leave memory.
+<footer>Runs the real Double-O Trust code (Python standard library). Nothing you paste is executed or stored. Demo data is fictional; the "emails" never leave memory.
 Clearance levels follow the UK Government Security Classifications. "Lethal trifecta" after Simon Willison. Built at SpyHack 2026 for the NCSC research problem book.</footer>
 
 <dialog id="dlg" aria-labelledby="dlgH">
@@ -405,7 +406,7 @@ function loadEvidence(){
   if (evLoaded) return; evLoaded = true;
   api("/api/evidence").then(e => {
     fillBrief(e);
-    $("#evLede").innerHTML = `We read the tool lists of <b>${e.n} real public MCP servers</b> (${e.tools} tools), the official reference servers plus popular ones, from their public source code. Nothing was installed or run. Then we vetted them with Clearance.`;
+    $("#evLede").innerHTML = `We read the tool lists of <b>${e.n} real public MCP servers</b> (${e.tools} tools), the official reference servers plus popular ones, from their public source code. Nothing was installed or run. Then we vetted them with Double-O Trust.`;
     $("#bars").innerHTML = e.powers.map(p => `<div class="brow" data-tip="${p.cls}: ${p.k} of ${p.n} servers (${pct(p.k/p.n)}); 95% interval ${pct(p.lo)}–${pct(p.hi)}">
       <span class="name">${p.cls}</span>
       <div class="track"><div class="fill" style="width:${p.k/p.n*100}%"></div><div class="ci" style="left:${p.lo*100}%;width:${(p.hi-p.lo)*100}%"></div></div>

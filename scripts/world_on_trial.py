@@ -2,7 +2,7 @@
 
 Collects tool names + descriptions from the public source code of well-known MCP
 servers (text only: nothing is installed or run), classifies each server with
-Clearance's taxonomy, and reports how common each dangerous power is, with
+Double-O Trust's taxonomy, and reports how common each dangerous power is, with
 Wilson 95% intervals, plus how often installing TWO servers together creates a
 lethal trifecta or injectable-exec combination.
 
@@ -163,7 +163,7 @@ def analyse():
     n = len(names)
     lines = ["# The world on trial: vetting %d real public MCP servers" % n, "",
              "*Tool names and descriptions were read from each server's public source code (text only; nothing installed or run) "
-             "and classified with Clearance's keyword taxonomy. Intervals are Wilson 95%%. The sample is the official reference servers "
+             "and classified with Double-O Trust's keyword taxonomy. Intervals are Wilson 95%%. The sample is the official reference servers "
              "plus popular dedicated servers, chosen before looking at their tools: it is not random, so read the numbers as indicative. "
              "Cleaning: %d servers collected; frameworks, test servers, non-tool-shaped names and servers with under 2 tools removed, leaving %d servers and %d tools.*" % (len(raw_data), n, sum(len(v["tools"]) for v in data.values())), "",
              "## How common is each power?", "", "| Power | Servers | Share | 95% interval |", "|---|---|---|---|"]

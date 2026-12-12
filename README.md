@@ -1,8 +1,12 @@
-# Clearance: positive vetting and a border checkpoint for AI agents
+# Double-O Trust: zero trust for AI agents
+
+*Licence to act? Earn it, every time.* Positive vetting before an AI agent is deployed, and a border checkpoint while it runs.
+
+> The code package and command are still called `clearance` (the vetting engine), e.g. `python3 -m clearance serve`.
 
 *SpyHack 2026 · From Manchester with Love (main track) · NCSC research problem book, AI in cyber security chapter: Q5 "secure AI systems throughout their lifecycle", Q6 "secure AI ecosystems", and the chapter's human–machine teaming theme.*
 
-In the Cold War, nobody got access without positive vetting, and nobody crossed Checkpoint Charlie without papers. Clearance applies both to AI agents:
+In the Cold War, nobody got access without positive vetting, and nobody crossed Checkpoint Charlie without papers. Double-O Trust applies both to AI agents:
 
 1. **Vetting (built):** reads an agent's set-up (MCP configs, tool definitions, Python agent code, dependencies), lists every power it holds, flags dangerous **combinations**, and states the security clearance the agent would need: **OFFICIAL / SECRET / TOP SECRET** (UK Government Security Classifications). Each finding comes with a plain-English reason, a need-to-know fix, and the file and line as evidence.
 2. **Checkpoint Charlie (built):** sits between the agent and its tools at runtime. Each tool call is a border crossing: allowed within clearance, sent to a human one level above, refused beyond that. Reading untrusted content taints the session and raises the bar for send-out, exec and write. A secret the agent has read can never leave in an outgoing payload. Every crossing goes into a hash-chained, secret-redacted ledger that detects tampering.
@@ -10,7 +14,9 @@ In the Cold War, nobody got access without positive vetting, and nobody crossed 
 Standard-library Python 3.9+, no dependencies, runs offline, and never executes or sends anything.
 
 ## Try it
-**Demo website for judges (no Claude needed):** `python3 -m clearance serve`, then open http://127.0.0.1:8765. It has four tabs: the threat, vetting (pick a sample or paste any config), Checkpoint Charlie (the attack run side by side, with and without Clearance, and an Allow/Refuse sign-off) and evidence. It runs only on this laptop.
+**Live demo:** https://akshitas-macbook.tail042e87.ts.net (served from our laptop during judging).
+
+**Demo website (no Claude needed):** `python3 -m clearance serve`, then open http://127.0.0.1:8765. It has four tabs: the threat, vetting (pick a sample or paste any config), Checkpoint Charlie (the attack run side by side, with and without Double-O Trust, and an Allow/Refuse sign-off) and evidence. It runs only on this laptop.
 
 ```sh
 python3 -m clearance vet demo/agent_risky demo/agent_fixed demo/agent_langchain demo/agent_openai_payments --html report.html

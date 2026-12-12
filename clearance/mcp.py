@@ -151,7 +151,7 @@ def guard(cmd, checkpoint, log=sys.stderr, client_in=None, client_out=None):
             note("%-18s needs %-10s holds %-10s -> %s (%s)" % (tool, c["needs"], c["granted"], decision.upper(), c["why"]))
             if decision != "allow":
                 to_client({"jsonrpc": "2.0", "id": rid, "result": {"isError": True, "content": [{"type": "text", "text":
-                           "Clearance checkpoint refused this crossing: %s. The call needs %s clearance; this agent holds %s.%s"
+                           "Double-O Trust checkpoint refused this crossing: %s. The call needs %s clearance; this agent holds %s.%s"
                            % (c["why"], c["needs"], c["granted"],
                               " The agent has read untrusted content this session." if c["tainted"] else "")}]}})
                 continue

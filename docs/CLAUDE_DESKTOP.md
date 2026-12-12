@@ -1,4 +1,4 @@
-# Testing Clearance in Claude Desktop
+# Testing Double-O Trust in Claude Desktop
 
 Claude Desktop reads its MCP servers from
 `~/Library/Application Support/Claude/claude_desktop_config.json`, and only at start-up.

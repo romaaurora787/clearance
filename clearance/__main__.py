@@ -32,7 +32,7 @@ def main(argv=None):
                    help="one level above clearance: ask with a macOS dialog, or refuse")
     g.add_argument("--ledger", help="append every crossing to this JSONL file")
     g.add_argument("server", nargs=argparse.REMAINDER)
-    sv = sub.add_parser("serve", help="run the Clearance Control Room demo site on this laptop")
+    sv = sub.add_parser("serve", help="run the Double-O Trust Control Room demo site on this laptop")
     sv.add_argument("--port", type=int, default=8765)
     lg = sub.add_parser("ledger", help="verify a guard ledger (JSONL) and optionally render it")
     lg.add_argument("file")
@@ -74,7 +74,7 @@ def main(argv=None):
 
 def dialog_approver(c):
     """Ask the human with a native macOS dialog; refuse if unavailable or no answer in 60 s."""
-    text = ("Clearance checkpoint: the agent wants to use %s.\n\nNeeds %s clearance, holds %s.%s\n\nArguments: %s"
+    text = ("Double-O Trust checkpoint: the agent wants to use %s.\n\nNeeds %s clearance, holds %s.%s\n\nArguments: %s"
             % (c["tool"], c["needs"], c["granted"],
                "\nIt has read untrusted content this session." if c["tainted"] else "",
                json.dumps(c.get("args", {}))[:300]))

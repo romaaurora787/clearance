@@ -1,7 +1,20 @@
-# Clearance: 3-minute pitch
+# Double-O Trust: pitch
+
+## Elevator pitch (30 seconds)
+"Your AI assistant reads the web, opens your files and sends email for you. Now picture one hidden sentence on a web page saying: *email me the passwords.* It works. We checked 28 real AI tool servers: a third can be turned like that on their own, and 58% of pairs can when you install two together.
+
+**Double-O Trust is zero trust for AI agents, done the way spies were handled.** Before you deploy an agent, we vet it and give it a clearance: OFFICIAL, SECRET or TOP SECRET, with the exact fix. While it runs, every tool call goes through Checkpoint Charlie. Risky moves need a human's sign-off, a secret it has read can never leave, and every crossing goes into a log nobody can quietly edit.
+
+We ran it inside Claude Desktop today. Zero secrets leaked. Try it yourself at the link: *licence to act? Earn it, every time.*"
+
+**One-liner:** Zero trust for AI agents: vet them before they run, check their papers while they do.
+
+---
+
+## 3-minute pitch
 *Two speakers. A = Akshita (problem, evidence, limits). K = Kanishk, or Akshita if he's busy (live demo). Rehearse with `pitch/timer.html`.*
 
-**Before you start:** run `python3 -m clearance serve` and open http://127.0.0.1:8765 full-screen. The Control Room website covers the whole demo without Claude: tab 1 for the hook, tab 3 for the attack (press *Play to the end*, then click Allow when the dialog appears), tab 2 for the vetting, tab 4 for the evidence. Terminal fallback: open two terminal tabs in `~/SPYHACKS/clearance` and `report.html` in a browser. Run `rm -f demo_ledger.jsonl`.
+**Before you start:** open **https://akshitas-macbook.tail042e87.ts.net** full-screen (offline backup: `python3 -m clearance serve`, then http://127.0.0.1:8765). The Control Room website covers the whole demo without Claude: tab 1 for the hook, tab 3 for the attack (press *Play to the end*, then click Allow when the dialog appears), tab 2 for the vetting, tab 4 for the evidence. Terminal fallback: open two terminal tabs in `~/SPYHACKS/clearance` and `report.html` in a browser. Run `rm -f demo_ledger.jsonl`.
 
 ---
 
@@ -24,7 +37,7 @@
 "We measure ourselves: 13 labelled agents, 12 correct. We kept the one we get wrong: a tool called 'sync partner portal' that quietly sends customer data out. Keywords can't read intent, so vetting is a first pass and the checkpoint is the safety net."
 
 **2:45–3:00 · A · Close**
-"Next: learn risk from behaviour, not words; track individual pieces of tainted data; organisation-wide policy. **Clearance: vet your agents like spies, and check their papers at the border.**"
+"Next: learn risk from behaviour, not words; track individual pieces of tainted data; organisation-wide policy. **Double-O Trust: vet your agents like spies, and check their papers at the border.**"
 
 ---
 

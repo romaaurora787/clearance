@@ -1,4 +1,4 @@
-"""Clearance Control Room: a local demo website driven by the real Clearance code.
+"""Double-O Trust Control Room: a local demo website driven by the real Double-O Trust code.
 
     python3 -m clearance serve            # then open http://127.0.0.1:8765
 
@@ -181,13 +181,18 @@ class Run:
 
 
 RUNS = {}
+RUNS_LOCK = threading.Lock()
 
 
 def api_run_start(body):
     sid = secrets.token_hex(8)
-    RUNS[sid] = Run(body.get("mode") == "with", body.get("granted", "SECRET"))
-    if len(RUNS) > 200:
-        RUNS.pop(next(iter(RUNS)))
+    granted = body.get("granted", "SECRET")
+    if granted not in LEVELS:
+        raise ValueError("unknown clearance level")
+    with RUNS_LOCK:
+        RUNS[sid] = Run(body.get("mode") == "with", granted)
+        while len(RUNS) > 500:
+            RUNS.pop(next(iter(RUNS)))
     return {"sid": sid}
 
 
@@ -280,6 +285,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(data)
 
@@ -314,7 +322,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(port=8765):
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print("Clearance Control Room: http://127.0.0.1:%d  (Ctrl+C to stop)" % port)
+    print("Double-O Trust Control Room: http://127.0.0.1:%d  (Ctrl+C to stop)" % port)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

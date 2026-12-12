@@ -95,7 +95,7 @@ def render_html(dossiers):
     body = "".join(_dossier(d) for d in dossiers)
     return """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Clearance: vetting report</title><style>{css}</style></head>
+<title>Double-O Trust: vetting report</title><style>{css}</style></head>
 <body><main>
 <header class="top"><h1 class="mono">CLEARANCE</h1><p class="mono">Positive vetting for AI agents · {now}</p></header>
 {body}
@@ -128,5 +128,5 @@ def render_ledger(entries, ok, bad, title="Crossing ledger"):
 <div class="receipt mono">Each entry carries the SHA-256 of the one before it, so changing any past crossing breaks every hash after it.</div></section>""" % (
         _e(title), status, "".join(rows))
     return """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Clearance: crossing ledger</title><style>%s</style></head><body><main>
+<title>Double-O Trust: crossing ledger</title><style>%s</style></head><body><main>
 <header class="top"><h1 class="mono">CLEARANCE</h1><p class="mono">Checkpoint Charlie ledger</p></header>%s</main></body></html>""" % (CSS, body)
