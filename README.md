@@ -5,14 +5,16 @@
 In the Cold War, nobody got access without positive vetting, and nobody crossed Checkpoint Charlie without papers. Clearance applies both to AI agents:
 
 1. **Vetting (built):** reads an agent's set-up (MCP configs, tool definitions, Python agent code, dependencies), lists every power it holds, flags dangerous **combinations**, and states the security clearance the agent would need: **OFFICIAL / SECRET / TOP SECRET** (UK Government Security Classifications). Each finding comes with a plain-English reason, a need-to-know fix, and the file and line as evidence.
-2. **Checkpoint (to build, workstream B):** sits between the agent and its tools at runtime; refuses or escalates to a human any action above the agent's clearance, especially after the agent has read untrusted content.
+2. **Checkpoint Charlie (built):** sits between the agent and its tools at runtime. Each tool call is a border crossing: allowed within clearance, sent to a human one level above, refused beyond that. Reading untrusted content taints the session and raises the bar for send-out, exec and write. A secret the agent has read can never leave in an outgoing payload. Every crossing goes into a hash-chained, secret-redacted ledger that detects tampering.
 
 Standard-library Python 3.9+, no dependencies, runs offline, and never executes or sends anything.
 
 ## Try it
 ```sh
 python3 -m clearance vet demo/agent_risky demo/agent_fixed demo/agent_langchain demo/agent_openai_payments --html report.html
-python3 -m unittest discover tests          # scores the answer key
+python3 -m unittest discover tests          # answer key + checkpoint tests
+python3 demo/run_demo.py --no-checkpoint    # a poisoned page makes the agent leak .env
+python3 demo/run_demo.py --approve --tamper # same agent, stopped at the checkpoint; ledger catches an edit
 python3 -m clearance vet path/to/agent --fail-above SECRET   # CI mode: exit 1 if over policy
 ```
 
@@ -25,7 +27,8 @@ python3 -m clearance vet path/to/agent --fail-above SECRET   # CI mode: exit 1 i
 | `clearance/scanner.py` | Reads configs, tool lists, Python and dependencies into capabilities | Claude (B1) |
 | `clearance/report.py` | One-page "personnel file" HTML report | Claude (B6) |
 | `clearance/__main__.py` | CLI (`vet`, `--json`, `--html`, `--fail-above`) | Claude |
-| `clearance/checkpoint.py` | **To do:** runtime gate + taint tracking + crossing ledger | Kanishk (B2–B4) |
+| `clearance/checkpoint.py` | Runtime gate, taint tracking, secret watch, hash-chained ledger | Claude (B2–B4); Kanishk to extend (e.g. a real MCP proxy) |
+| `demo/run_demo.py` | Poisoned-page demo, with and without the checkpoint | Claude (B5) |
 | `demo/` | Demo agents (fictional; the token in `agent_risky` is fake) | shared |
 
 ## Shared contract

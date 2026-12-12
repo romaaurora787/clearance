@@ -1,0 +1,55 @@
+import unittest
+
+from clearance.checkpoint import Checkpoint
+
+TOOLS = {"fetch_url": "Download a web page", "read_file": "Read a file from the workspace",
+         "send_email": "Send an email to a recipient", "run_shell": "Run a shell command",
+         "issue_refund": "Refund a payment"}
+
+
+class CheckpointTests(unittest.TestCase):
+    def cp(self, granted="SECRET", approve=None):
+        return Checkpoint(granted=granted, tool_descriptions=TOOLS,
+                          approver=(lambda c: approve) if approve is not None else None)
+
+    def test_clean_send_within_clearance(self):
+        d, c = self.cp().cross("send_email", {"to": "a@b.example", "body": "hi"})
+        self.assertEqual((d, c["needs"]), ("allow", "SECRET"))
+
+    def test_taint_raises_send_and_asks_human(self):
+        cp = self.cp(approve=False)
+        cp.cross("fetch_url", {"url": "https://x.example"})
+        cp.observe("fetch_url", "<p>page</p>", source="https://x.example")
+        d, c = cp.cross("send_email", {"to": "a@b.example", "body": "hi"})
+        self.assertEqual((d, c["needs"], c.get("asked_human")), ("refuse", "TOP SECRET", True))
+
+    def test_human_can_approve(self):
+        cp = self.cp(approve=True)
+        cp.observe("fetch_url", "page", source="u")
+        self.assertEqual(cp.cross("send_email", {"to": "a"})[0], "allow")
+
+    def test_secret_exfiltration_refused_even_if_human_would_approve(self):
+        cp = self.cp(granted="TOP SECRET", approve=True)
+        cp.cross("read_file", {"path": ".env"})
+        cp.observe("read_file", "DB_PASSWORD=hunter2hunter2\n")
+        d, c = cp.cross("send_email", {"to": "x", "body": "here: hunter2hunter2"})
+        self.assertEqual(d, "refuse")
+        self.assertNotIn("hunter2hunter2", str(cp.ledger))  # redacted in the ledger
+
+    def test_money_needs_top_secret(self):
+        self.assertEqual(self.cp(granted="OFFICIAL").cross("issue_refund", {"amount": 5})[0], "refuse")
+
+    def test_ledger_detects_tampering(self):
+        cp = self.cp()
+        for t in ("fetch_url", "read_file", "send_email"):
+            cp.cross(t, {})
+        self.assertEqual(cp.verify(), (True, None))
+        cp.ledger[1]["decision"] = "refuse"
+        self.assertEqual(cp.verify(), (False, 1))
+        cp.ledger[1]["decision"] = "allow"
+        del cp.ledger[0]
+        self.assertFalse(cp.verify()[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
