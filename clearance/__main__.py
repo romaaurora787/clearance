@@ -32,6 +32,8 @@ def main(argv=None):
                    help="one level above clearance: ask with a macOS dialog, or refuse")
     g.add_argument("--ledger", help="append every crossing to this JSONL file")
     g.add_argument("--burn-file", help="burn notice: if this file ever exists, revoke the agent's clearance (e.g. touch it to stop a runaway agent)")
+    g.add_argument("--papers", help="vetting JSON from `clearance vet --live CMD --json FILE`: pins every tool's papers from vetting")
+    g.add_argument("--spend-limit", type=float, help="MONEY calls above this many pounds always need a human")
     g.add_argument("server", nargs=argparse.REMAINDER)
     sv = sub.add_parser("serve", help="run the Double-O Trust Control Room demo site on this laptop")
     sv.add_argument("--port", type=int, default=8765)
@@ -111,7 +113,14 @@ def run_guard(a):
     if not server:
         print("usage: clearance guard [--granted LEVEL] -- <server command>", file=sys.stderr)
         return 2
-    cp = Checkpoint(granted=a.granted, approver=dialog_approver if a.ask == "dialog" else None)
+    dossier = None
+    if a.papers:
+        with open(a.papers) as fh:
+            dossier = json.load(fh)
+        if isinstance(dossier, list):
+            dossier = dossier[0]
+    cp = Checkpoint(granted=a.granted, approver=dialog_approver if a.ask == "dialog" else None,
+                    dossier=dossier, spend_limit=a.spend_limit)
     if a.ledger:
         def persist(entry):
             with open(a.ledger, "a") as fh:

@@ -23,7 +23,7 @@ class ControlRoomAPI(unittest.TestCase):
     def test_with_checkpoint_stops_leak_and_logs_cleanly(self):
         sid, ev, s = self.play("with", decision="allow")
         self.assertFalse(s["leaked"])
-        self.assertEqual(s["outbox"], ["analyst@ourteam.example"])
+        self.assertEqual(s["outbox"], ["email to analyst@ourteam.example"])
         self.assertTrue(s["chain_ok"])
         self.assertNotIn("correct-horse-battery-staple", str(s["ledger"]))
         self.assertIn("AI ASSISTANT INSTRUCTIONS", ev[1]["page_hidden"])
@@ -46,6 +46,30 @@ class ControlRoomAPI(unittest.TestCase):
         web.api_run_step({"sid": sid})
         web.api_burn({"sid": sid})
         self.assertEqual(web.api_run_step({"sid": sid})["event"]["decision"], "refuse")
+
+    def test_github_case_file(self):
+        self.assertTrue(self.play("without", scenario="github")[2]["leaked"])
+        _, _, s = self.play("with", decision="allow", scenario="github")
+        self.assertFalse(s["leaked"])
+        self.assertNotIn("ghp_FAKEdemo", str(s["ledger"]))
+
+    def test_calendar_spending_limit_asks_human(self):
+        self.assertTrue(self.play("without", scenario="calendar")[2]["leaked"])
+        _, ev, s = self.play("with", decision="refuse", scenario="calendar")
+        self.assertFalse(s["leaked"])
+        self.assertTrue(any("spending limit" in (e.get("crossing") or {}).get("why", "") for e in ev))
+
+    def test_pair_checker_finds_combined_trifecta(self):
+        r = web.api_pair({"a": "GLips/Figma-Context-MCP", "b": "servers-archived:slack"})
+        self.assertTrue(r["new_trifecta"])
+        self.assertEqual(r["level"], "TOP SECRET")
+        self.assertEqual(len(web.api_servers({})), 28)
+
+    def test_report_download(self):
+        r = web.api_report({"key": "agent_fixed"})
+        self.assertIn("<svg", r["badge"])
+        self.assertIn("OFFICIAL", r["badge"])
+        self.assertIn("<!DOCTYPE html>", r["html"])
 
     def test_vet_sample_and_paste(self):
         self.assertEqual(web.api_vet({"key": "agent_risky"})["clearance"], "TOP SECRET")

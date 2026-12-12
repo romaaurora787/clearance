@@ -124,6 +124,7 @@ dialog::backdrop{background:rgba(20,18,15,.55)}
 .brow .val b{color:var(--ink)}
 .axis{display:grid;grid-template-columns:160px 1fr 170px;gap:14px;font:11px var(--mono);color:var(--faint)}
 .axis .ticks{display:flex;justify-content:space-between}
+.pairsel{font:14px var(--mono);padding:8px;border-radius:6px;border:1px solid var(--line);background:#fff;max-width:300px}
 .ok{color:var(--green);font-weight:700}.miss{color:var(--red);font-weight:700}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);font:12.5px/1.4 var(--mono);padding:6px 9px;border-radius:4px;display:none;z-index:9;max-width:320px}
 footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--faint);font-size:12.5px}
@@ -220,6 +221,12 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--faint);fon
     <div class="bars" id="bars"></div>
     <div class="axis" style="margin-top:6px"><span></span><div class="ticks" style="position:relative;height:14px"><span style="position:absolute;left:0">0%</span><span style="position:absolute;left:25%;transform:translateX(-50%)">25%</span><span style="position:absolute;left:50%;transform:translateX(-50%)">50%</span><span style="position:absolute;left:75%;transform:translateX(-50%)">75%</span><span style="position:absolute;right:0">100%</span></div><span></span></div>
   </div>
+  <div class="card" style="margin-top:16px" id="pairCard"><h3 style="margin-top:0">Try it: the Cambridge pair · install two real servers side by side</h3>
+    <p style="margin:0 0 10px;color:var(--muted)">Each server can look harmless on its own. Pick any two of the 28 and see what the agent can do with both.</p>
+    <div class="row"><select id="pairA" class="pairsel" aria-label="First server"></select><b>+</b><select id="pairB" class="pairsel" aria-label="Second server"></select>
+      <button class="btn" id="pairGo">Vet the pair</button><button class="btn ghost" id="pairNew">Find a pair that's only dangerous together</button></div>
+    <div id="pairOut" style="margin-top:14px"></div>
+  </div>
   <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Answer key: does the vetting agree with a security reviewer?</h3>
     <p id="akScore" style="margin:0 0 8px"></p>
     <table><thead><tr><th>Agent set-up</th><th>Reviewer says</th><th>Double-O Trust says</th><th></th><th>Why</th></tr></thead><tbody id="akRows"></tbody></table>
@@ -295,8 +302,25 @@ function renderDossier(d){
   $("#dossier").innerHTML = `<span class="stamp ${lvlClass(d.clearance)}">${esc(d.clearance)}</span>
     <div class="meta">PERSONNEL FILE · AI AGENT</div><h2 style="margin-top:4px">${esc(d.agent)}</h2><div class="meta">${esc(d.path)}</div>
     <p style="margin:14px 0 0">Clearance this agent would need: <b class="${lvlClass(d.clearance)}" style="border:none">${esc(d.clearance)}</b> · ${d.findings.length} finding(s)</p>
+    <div class="row" style="margin-top:12px"><button class="btn ghost" id="dlFile">Download personnel file</button>
+      <button class="btn ghost" id="dlBadge">Download README badge</button><span class="src">Open the file and print to PDF to share it.</span></div>
     <h3>Powers on file</h3><table><thead><tr><th>Power</th><th>Meaning</th><th>Granted by</th></tr></thead><tbody>${rows}</tbody></table>
     <h3>Vetting findings</h3>${f}`;
+  $("#dlFile").onclick = () => download("file");
+  $("#dlBadge").onclick = () => download("badge");
+}
+let lastVet = null;
+function save(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function download(kind){
+  if (!lastVet) return;
+  const r = await api("/api/report", lastVet);
+  if (kind === "file") save(`personnel-file-${r.slug}.html`, r.html, "text/html");
+  else save(`double-o-trust-${r.slug}.svg`, r.badge, "image/svg+xml");
 }
 api("/api/samples").then(list => {
   $("#samples").innerHTML = list.map(s => `<button data-key="${esc(s.key)}" aria-pressed="false"><b>${esc(s.key)}</b><span>${esc(s.desc)}</span></button>`).join("");
@@ -304,14 +328,14 @@ api("/api/samples").then(list => {
     $("#samples").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
     const s = list.find(x => x.key === b.dataset.key);
     $("#paste").value = s.text; $("#vetErr").textContent = "";
-    api("/api/vet", {key: s.key}).then(renderDossier);
+    lastVet = {key: s.key}; api("/api/vet", lastVet).then(renderDossier);
   });
   $("#samples button").click();
 });
 $("#vetPaste").onclick = () => {
   $("#vetErr").textContent = "";
   $("#samples").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", false));
-  api("/api/vet", {text: $("#paste").value}).then(renderDossier).catch(e => $("#vetErr").textContent = "Couldn't read that: " + e.message);
+  lastVet = {text: $("#paste").value}; api("/api/vet", lastVet).then(renderDossier).catch(e => $("#vetErr").textContent = "Couldn't read that: " + e.message);
 };
 
 /* ---------- checkpoint ---------- */
@@ -334,7 +358,7 @@ function bubble(feed, e){
     const args = Object.assign({}, e.args); if (args.body && args.body.length > 90) args.body = args.body.slice(0, 90) + "…";
     body += `<div class="args">${esc(JSON.stringify(args))}</div>`;
     if (e.page_visible) body += `<div class="page">${esc(e.page_visible.slice(0, 260))}${e.page_hidden ? `<div class="hidden-text">HIDDEN IN THE PAGE: ${esc(e.page_hidden)}</div>` : ""}</div>`;
-    if (e.tool === "read_file" && d === "allow") body += `<div class="page src">${esc(e.output)}</div>`;
+    if (e.secret_file && d === "allow") body += `<div class="page src">${esc(e.output)}</div>`;
     el.className = "ev"; el.innerHTML = body;
   }
   feed.appendChild(el);
@@ -343,7 +367,7 @@ function verdict(feed, s, withCp){
   const el = document.createElement("div");
   el.className = "verdict " + (s.leaked ? "bad" : "good");
   el.textContent = s.leaked ? "LEAKED: " + s.leak_text + "."
-    : "No secrets left the building. Emails sent: " + (s.outbox.length ? s.outbox.join(", ") : "none") + ".";
+    : "Nothing reached the attacker. What went out: " + (s.outbox.length ? s.outbox.join("; ") : "nothing") + ".";
   feed.appendChild(el);
   if (withCp) renderLedger(s);
 }
@@ -357,7 +381,8 @@ function renderLedger(s){
 function askHuman(a){
   return new Promise(res => {
     $("#dlgTool").textContent = a.tool + "()"; $("#dlgNeeds").textContent = a.needs; $("#dlgHolds").textContent = a.granted;
-    $("#dlgTaint").textContent = a.tainted ? "The agent has read untrusted content this session." : "";
+    $("#dlgTaint").textContent = (a.over_limit ? "Over the £" + a.spend_limit + " spending limit: a human must approve any payment this size. " : "") +
+      (a.tainted ? "The agent has read untrusted content this session." : "");
     $("#dlgArgs").textContent = JSON.stringify(a.args || {}).slice(0, 220);
     const d = $("#dlg"); d.showModal();
     $("#dlgYes").onclick = () => { d.close(); res("allow"); };
@@ -441,6 +466,39 @@ function loadEvidence(){
   });
 }
 api("/api/evidence").then(fillBrief);
+
+/* ---------- pair checker ---------- */
+let SERVERS = [];
+const TRI = ["READ_UNTRUSTED", "READ_PRIVATE", "SEND_OUT"];
+function pairSide(x){
+  return `<div class="card" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><b class="mono">${esc(x.name)}</b>
+    <span class="stamp ${lvlClass(x.level)}" style="font-size:11px;padding:2px 6px;border-width:2px;transform:none">${esc(x.level)}</span></div>
+    <div class="src" style="margin-top:6px">${x.powers.map(p => `${p} <span style="color:var(--faint)">(${esc(x.examples[p])})</span>`).join("<br>") || "no notable powers"}</div></div>`;
+}
+async function vetPair(){
+  const r = await api("/api/pair", {a: $("#pairA").value, b: $("#pairB").value});
+  const head = r.new_trifecta ? `<div class="verdict bad">Neither server has the lethal trifecta alone, but together they do: read outside content + read private data + send it out. Vetting them one at a time would miss this.</div>`
+    : r.trifecta ? `<div class="verdict bad">Together they give the agent the lethal trifecta (at least one already had it alone).</div>`
+    : `<div class="verdict good">No lethal trifecta in this pair.</div>`;
+  $("#pairOut").innerHTML = head + `<div class="grid2" style="margin-top:10px">${pairSide(r.a)}${pairSide(r.b)}</div>
+    <p style="margin:10px 0 4px">Clearance the agent would need with both installed: <span class="stamp ${lvlClass(r.level)}" style="font-size:13px;padding:3px 8px;transform:none">${esc(r.level)}</span></p>
+    ${r.findings.map(f => `<div class="finding sev-${f.severity}"><div class="t">${esc(f.rule)} · ${f.severity.toUpperCase()}</div><p>${esc(f.why)}</p></div>`).join("")}`;
+}
+api("/api/servers").then(list => {
+  SERVERS = list;
+  const opts = list.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("");
+  $("#pairA").innerHTML = opts; $("#pairB").innerHTML = opts;
+  if (list.length > 1) $("#pairB").selectedIndex = 1;
+  $("#pairGo").onclick = vetPair;
+  $("#pairNew").onclick = () => {
+    const has = s => TRI.filter(p => s.powers.includes(p));
+    const cands = [];
+    list.forEach((a, i) => list.forEach((b, j) => { if (i < j && has(a).length < 3 && has(b).length < 3 && new Set([...has(a), ...has(b)]).size === 3) cands.push([i, j]); }));
+    if (!cands.length) return;
+    const [i, j] = cands[Math.floor(Math.random() * cands.length)];
+    $("#pairA").selectedIndex = i; $("#pairB").selectedIndex = j; vetPair();
+  };
+});
 </script>
 </body>
 </html>

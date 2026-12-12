@@ -117,7 +117,10 @@ def vet_live(cmd, label=None):
     """Vet a running MCP server from its real tools/list (cmd is a list of argv)."""
     from .mcp import live_capabilities
 
+    from .checkpoint import fingerprint
+
     name, tools, caps = live_capabilities(cmd, label)
     findings, level = evaluate(caps, [])
     return {"agent": name, "path": " ".join(cmd), "clearance": level, "capabilities": caps,
-            "findings": findings, "files_read": ["live tools/list: %d tools" % len(tools)]}
+            "findings": findings, "files_read": ["live tools/list: %d tools" % len(tools)],
+            "papers": {t.get("name", ""): fingerprint(t.get("description", "")) for t in tools}}

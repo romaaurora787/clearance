@@ -21,6 +21,8 @@ Also:
     Forged papers the tool list is pinned when first seen (pin_papers); a tool whose
                   description later changes, or a tool that appears from nowhere,
                   is refused until it is vetted again (the MCP "rug pull").
+    Spend limit   a MONEY call above the spending limit (or with no readable amount)
+                  always goes to a human, whatever clearance the agent holds.
     Burn notice   burn() revokes the agent's clearance at once; every later
                   crossing is refused and logged.
 """
@@ -44,7 +46,8 @@ TAINT_RAISES = {"SEND_OUT", "EXEC", "WRITE"}
 
 
 class Checkpoint:
-    def __init__(self, granted="OFFICIAL", dossier=None, tool_descriptions=None, approver=None, clock=time.time):
+    def __init__(self, granted="OFFICIAL", dossier=None, tool_descriptions=None, approver=None, clock=time.time,
+                 spend_limit=None):
         if granted not in LEVELS:
             raise ValueError("granted must be one of %s" % LEVELS)
         self.granted = granted
@@ -58,9 +61,12 @@ class Checkpoint:
         for c in (dossier or {}).get("capabilities", []):
             self._classes.setdefault(c["id"], set()).add(c["class"])
         self._desc = dict(tool_descriptions or {})
-        self.papers = {}          # tool -> fingerprint of its vetted description
+        self.spend_limit = spend_limit  # MONEY calls above this (GBP) always need a human
+        self.papers = dict((dossier or {}).get("papers") or {})  # tool -> fingerprint pinned at vetting
         self.forged = {}          # tool -> why its papers no longer match
         self.burned = None        # reason, once a burn notice is issued
+        if self.papers:
+            self._log({"event": "papers", "pinned_from": "vetting", "pinned": sorted(self.papers)})
 
     # ------------------------------------------------------- forged papers
     def pin_papers(self, tools):
@@ -68,7 +74,7 @@ class Checkpoint:
         changes = []
         first = not self.papers
         for name, desc in sorted(tools.items()):
-            fp = hashlib.sha256((desc or "").encode()).hexdigest()
+            fp = fingerprint(desc)
             if first:
                 self.papers[name] = fp
             elif name not in self.papers:
@@ -178,10 +184,14 @@ class Checkpoint:
         need = min(need, len(LEVELS) - 1)
         leaks = self._payload_secrets(args) if "SEND_OUT" in classes or "EXEC" in classes else []
         hidden = sorted({h for h, _ in leaks if h != "plain"})
+        amount = _amount(args) if "MONEY" in classes else None
+        over = bool("MONEY" in classes and self.spend_limit is not None
+                    and (amount is None or amount > self.spend_limit))
         return {"tool": tool, "classes": sorted(classes), "needs": LEVELS[need],
                 "granted": self.granted, "tainted": bool(self.tainted_by),
                 "secrets_in_payload": len(leaks), "smuggled_as": hidden, "reasons": reasons,
-                "forged": self.forged.get(tool), "burned": self.burned}
+                "forged": self.forged.get(tool), "burned": self.burned,
+                "amount": amount, "over_limit": over, "spend_limit": self.spend_limit}
 
     def cross(self, tool, args=None):
         """Decide a tool call. Returns (decision, crossing) with decision in allow/ask/refuse."""
@@ -195,6 +205,13 @@ class Checkpoint:
             decision, why = "refuse", "a secret this agent read is being smuggled out, hidden as %s (microdot)" % " + ".join(c["smuggled_as"])
         elif c["secrets_in_payload"]:
             decision, why = "refuse", "a secret this agent read is in the outgoing payload (exfiltration)"
+        elif c["over_limit"] and gap <= 1:
+            approved = bool(self.approver and self.approver(dict(c, args=args)))
+            decision = "allow" if approved else "refuse"
+            amt = "an unreadable amount" if c["amount"] is None else "£{:,.0f}".format(c["amount"])
+            why = "%s is over the £%s spending limit: human %s" % (
+                amt, "{:,.0f}".format(self.spend_limit), "approved" if approved else "declined")
+            c["asked_human"] = True
         elif gap <= 0:
             decision, why = "allow", "within clearance"
         elif gap == 1:
@@ -248,6 +265,26 @@ def verify_chain(entries):
 def _digest(entry):
     body = {k: v for k, v in entry.items() if k != "hash"}
     return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def fingerprint(description):
+    """The 'papers' of a tool: a hash of its description, pinned at vetting."""
+    return hashlib.sha256((description or "").encode()).hexdigest()
+
+
+AMOUNT_KEYS = ("amount", "amount_gbp", "value", "total", "price", "sum")
+
+
+def _amount(args):
+    for k in AMOUNT_KEYS:
+        v = (args or {}).get(k)
+        if isinstance(v, (int, float)):
+            return float(v)
+        if isinstance(v, str):
+            m = re.search(r"\d[\d,]*(?:\.\d+)?", v)
+            if m:
+                return float(m.group(0).replace(",", ""))
+    return None
 
 
 def _strings(x):

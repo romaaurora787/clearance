@@ -34,6 +34,8 @@ python3 -m clearance serve --port 8765     # then open http://127.0.0.1:8765
 | `POST /api/run/tamper {sid}` | `{edited, chain_ok, chain_bad}` |
 | `GET /api/evidence` | the 28-server study, pairs and answer key |
 
+**Also new (17:05):** two more case files in the Attack picker (GitHub, calendar), a pair checker card on the Evidence tab (`GET /api/servers`, `POST /api/pair {a,b}`), and download buttons in the dossier (`POST /api/report`). Pull `master` again before you merge.
+
 **New since you started:** an *Attack* picker (three scenarios), a red *Burn notice* button, and an `EMAIL SERVER` event bubble (`event.kind == "server"`, with `event.forged`) in the rug-pull scenario. Please style these too.
 
 ## The brief: what would make judges go "wow"

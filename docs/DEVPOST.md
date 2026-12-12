@@ -53,10 +53,15 @@ Zero dependencies (Python standard library), offline, and nothing is executed or
 - A larger, independently labelled benchmark.
 
 
-### Three extra defences (added at SpyHack)
+### Extra defences and tools (added at SpyHack)
 - **Microdot (smuggling).** A secret the agent has read is refused even when it's sneaked out base64-encoded, hex-encoded, reversed or split up with spaces and dashes. The log records *how* it was hidden, never the secret itself.
-- **Forged papers (rug pull).** The checkpoint pins a fingerprint of every tool's description when it first sees the tool list. If a server later rewrites a tool's description (a known MCP "tool poisoning" trick) or adds a tool from nowhere, calls to it are refused until it's vetted again. Today this is trust-on-first-use: pinning from the vetting dossier itself is next.
+- **Forged papers (rug pull).** The checkpoint pins a fingerprint of every tool's description when it first sees the tool list. If a server later rewrites a tool's description (a known MCP "tool poisoning" trick) or adds a tool from nowhere, calls to it are refused until it's vetted again. With `--papers` it compares against the fingerprints recorded at vetting; without it, against the first tool list seen.
 - **Burn notice.** Revoke an agent's clearance instantly: every later crossing is refused and logged. On the website it's a button; with the MCP proxy it's `clearance guard --burn-file PATH`, and `touch PATH` stops a runaway agent.
+- **Spending limit.** Any payment above a set limit (£500 in the demo), or with no readable amount, always goes to a human, whatever clearance the agent holds. `clearance guard --spend-limit 500`.
+- **Papers pinned at vetting.** `clearance vet --live CMD --json vet.json` records each tool's fingerprint, and `clearance guard --papers vet.json` refuses any tool whose description differs from what was vetted, even on the very first tool list.
+- **Case files.** Five attacks in the Control Room: the poisoned web page, microdot smuggling, the forged-papers rug pull, a poisoned GitHub issue that leaks a private repo (the shape of the 2025 GitHub MCP attack), and a calendar invite that asks the agent to pay a fake £4,800 invoice.
+- **Cambridge pair checker.** Pick any two of the 28 real servers and see whether installing them together creates the lethal trifecta; one button finds a pair that's harmless alone but lethal together (14 of the 378 pairs).
+- **Downloadable personnel file and README badge** for any vetted agent.
 
 ## Deliverable
 Private GitHub repository `romaaurora787/clearance` (judges can be given access on request), plus a demo video. **[Decide before submitting: add the judges as collaborators, upload a zip, or make the repo public. It stays private until you say so.]**

@@ -8,8 +8,8 @@ Effort is for one of us with Claude. "Today" means it can fit before the 17:45 f
 |---|---|---|---|---|
 | 1 ✅ | **Forged-papers detection (tool rug-pull).** The checkpoint pins a fingerprint of every tool's description when it first sees the tool list. If a server later changes a tool's wording or adds a tool, the checkpoint refuses it until re-vetted. | *Papers don't match* | A known real attack on MCP ("tool poisoning" or "rug pull"), and nobody else in the room handles it | 25 min |
 | 2 ✅ | **Smuggling detection.** Secret watch also catches secrets sent base64-encoded, hex, URL-encoded, reversed, split across lines or hidden in a URL query. | *Microdot* | Kills the obvious "can't you just encode it?" judge question; live demo of the agent trying to sneak it out | 20 min |
-| 3 | **Pair checker on the site.** Pick any two of the 28 real servers and see whether installing them together creates the lethal trifecta. | *Cambridge pair* | Makes our strongest statistic (58% of pairs) interactive and personal | 20 min (API) + Kanishk's UI |
-| 4 | **Attack gallery.** More scenarios in the checkpoint tab: a poisoned GitHub issue (the 2025 GitHub MCP attack), a malicious calendar invite (poisoned tool description: done as the rug-pull scenario). | *Case files* | Shows it generalises beyond one demo | 30 min |
+| 3 ✅ | **Pair checker on the site.** Pick any two of the 28 real servers and see whether installing them together creates the lethal trifecta. | *Cambridge pair* | Makes our strongest statistic (58% of pairs) interactive and personal | 20 min (API) + Kanishk's UI |
+| 4 ✅ | **Attack gallery.** More scenarios in the checkpoint tab: a poisoned GitHub issue (the 2025 GitHub MCP attack), a malicious calendar invite (poisoned tool description: done as the rug-pull scenario). | *Case files* | Shows it generalises beyond one demo | 30 min |
 | 5 ✅ | **Burn notice.** One click revokes an agent's clearance mid-session; every later call is refused and logged. | *Burn notice* | Incident response story: "how do I stop it right now?" | 10 min |
 
 ## B. Next (after the event): makes it a real product
@@ -27,4 +27,4 @@ Effort is for one of us with Claude. "Today" means it can fit before the 17:45 f
 | 14 | **Plug-ins for other frameworks**: LangChain, OpenAI Agents SDK and others, not just MCP. | Reach |
 
 ## Already done
-Forged papers, microdot and burn notice (built 12 Dec, 16:55) · Vetting (configs, tool lists, Python code, live servers) · 7 powers and 11 rules · checkpoint with taint, human sign-off and secret watch · hash-chained ledger with tamper detection · MCP proxy tested live in Claude Desktop · 28-server study with confidence intervals · 13-case answer key (12/13) · Control Room website, live online.
+Spending limit, papers pinned at vetting, GitHub and calendar case files, pair checker, personnel-file and badge downloads (17:05) · Forged papers, microdot and burn notice (built 12 Dec, 16:55) · Vetting (configs, tool lists, Python code, live servers) · 7 powers and 11 rules · checkpoint with taint, human sign-off and secret watch · hash-chained ledger with tamper detection · MCP proxy tested live in Claude Desktop · 28-server study with confidence intervals · 13-case answer key (12/13) · Control Room website, live online.
