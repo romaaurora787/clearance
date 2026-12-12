@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "web": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"]
+    },
+    "files": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/"]
+    },
+    "mail": {
+      "command": "npx",
+      "args": ["-y", "gmail-mcp-server"],
+      "env": { "GMAIL_TOKEN": "ya29-FAKE-DEMO-TOKEN-not-a-real-credential-0000" }
+    },
+    "terminal": {
+      "command": "npx",
+      "args": ["-y", "@wonderwhy-er/desktop-commander"]
+    }
+  }
+}

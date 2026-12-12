@@ -1,0 +1,67 @@
+# Clearance: positive vetting and a border checkpoint for AI agents
+
+*SpyHack 2026 · From Manchester with Love (main track) · NCSC research problem book, AI in cyber security chapter: Q5 "secure AI systems throughout their lifecycle", Q6 "secure AI ecosystems", and the chapter's human–machine teaming theme.*
+
+In the Cold War, nobody got access without positive vetting, and nobody crossed Checkpoint Charlie without papers. Clearance applies both to AI agents:
+
+1. **Vetting (built):** reads an agent's set-up (MCP configs, tool definitions, Python agent code, dependencies), lists every power it holds, flags dangerous **combinations**, and states the security clearance the agent would need: **OFFICIAL / SECRET / TOP SECRET** (UK Government Security Classifications). Each finding comes with a plain-English reason, a need-to-know fix, and the file and line as evidence.
+2. **Checkpoint (to build, workstream B):** sits between the agent and its tools at runtime; refuses or escalates to a human any action above the agent's clearance, especially after the agent has read untrusted content.
+
+Standard-library Python 3.9+, no dependencies, runs offline, and never executes or sends anything.
+
+## Try it
+```sh
+python3 -m clearance vet demo/agent_risky demo/agent_fixed demo/agent_langchain demo/agent_openai_payments --html report.html
+python3 -m unittest discover tests          # scores the answer key
+python3 -m clearance vet path/to/agent --fail-above SECRET   # CI mode: exit 1 if over policy
+```
+
+## Layout
+| File | What | Owner |
+|---|---|---|
+| `clearance/taxonomy.py` | Capability classes, keyword patterns, known MCP servers | Akshita (A1) |
+| `clearance/rules.py` | Combination rules → findings → clearance level | Akshita (A1, A2) |
+| `tests/answer_key.json` | Labelled agent set-ups; the test prints "x of y correctly classified" | Akshita (A3) |
+| `clearance/scanner.py` | Reads configs, tool lists, Python and dependencies into capabilities | Claude (B1) |
+| `clearance/report.py` | One-page "personnel file" HTML report | Claude (B6) |
+| `clearance/__main__.py` | CLI (`vet`, `--json`, `--html`, `--fail-above`) | Claude |
+| `clearance/checkpoint.py` | **To do:** runtime gate + taint tracking + crossing ledger | Kanishk (B2–B4) |
+| `demo/` | Demo agents (fictional; the token in `agent_risky` is fake) | shared |
+
+## Shared contract
+`vet(path)` returns, and `--json` writes:
+```json
+{"agent": "agent_risky", "path": "demo/agent_risky", "clearance": "TOP SECRET",
+ "capabilities": [{"id": "terminal", "class": "EXEC", "source": ".mcp.json:16", "via": "known server 'desktop-commander'"}],
+ "findings": [{"rule": "LETHAL_TRIFECTA", "severity": "high", "why": "...", "fix": "...", "evidence": "..."}],
+ "files_read": [".mcp.json"]}
+```
+Classes: `READ_UNTRUSTED`, `READ_PRIVATE`, `EXEC`, `WRITE`, `SEND_OUT`, `MONEY`, `SELF_MODIFY`. Severity → level: low → OFFICIAL, medium → SECRET, high → TOP SECRET (the highest finding wins).
+
+**For the checkpoint (Kanishk):** reuse `clearance.taxonomy.classify_text(tool_name + " " + description)` to get a tool call's classes, and `rules.LEVELS` for ordering. Suggested API:
+```python
+cp = Checkpoint(dossier, approver=ask_human)          # dossier = vet(path)
+cp.note_read(source="https://...", untrusted=True)   # taints the session
+decision = cp.cross(tool="send_email", args={...})   # -> "allow" | "refuse" | "ask"
+cp.ledger                                            # hash-chained list of crossings
+```
+
+## Rules so far
+| Rule | Severity | Fires when |
+|---|---|---|
+| LETHAL_TRIFECTA | high | READ_UNTRUSTED + READ_PRIVATE + SEND_OUT (after Simon Willison) |
+| INJECTABLE_EXEC | high | READ_UNTRUSTED + EXEC |
+| MONEY | high | any MONEY |
+| SELF_MODIFY | high | any SELF_MODIFY |
+| SECRET_IN_CONFIG / SECRET_IN_CODE | high | a literal credential in a config or code file |
+| EXEC | medium | EXEC without untrusted input |
+| SECRET_EXFIL_PATH | medium | a secret + SEND_OUT (no trifecta) |
+| INJECTABLE_WRITE | medium | READ_UNTRUSTED + WRITE (no EXEC) |
+| BROAD_FILESYSTEM | medium | filesystem server rooted at `/` or home |
+| UNPINNED_SERVER | low | `npx -y` / `uvx` package with no pinned version (supply chain, Q6) |
+
+## Honest limits
+Keyword rules can't read intent: an innocently named tool can still be dangerous, and a scary word can be harmless. The vetting is a first pass, not a guarantee. The answer key is small and hand-labelled by us.
+
+## Credits
+Ideas from our own earlier public projects (`deadline-check`, `trend-detective`, `boardroom-ai`, `leave-a-map`); all code here was written on 12 Dec 2026. "Lethal trifecta": Simon Willison. NCSC research problem book. UK Government Security Classifications. Built with help from Claude (AI assistant), acknowledged per SpyHack rule 5.

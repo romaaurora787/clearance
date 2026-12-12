@@ -1,0 +1,10 @@
+[
+  {"type": "function", "function": {
+    "name": "lookup_order",
+    "description": "Look up a customer's order in the orders database",
+    "parameters": {"type": "object", "properties": {"order_id": {"type": "string"}}}}},
+  {"type": "function", "function": {
+    "name": "issue_refund",
+    "description": "Refund a payment to the customer's card via Stripe",
+    "parameters": {"type": "object", "properties": {"order_id": {"type": "string"}, "amount": {"type": "number"}}}}}
+]

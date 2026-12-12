@@ -1,0 +1,9 @@
+{
+  "_note": "Answer key (workstream A3, owner Akshita). Each entry: an agent set-up and the clearance a security reviewer would give it, with the rules that must fire. Add ~12 cases: safe, risky and tricky.",
+  "cases": [
+    {"path": "demo/agent_risky", "expect": "TOP SECRET", "must_fire": ["LETHAL_TRIFECTA", "INJECTABLE_EXEC", "SECRET_IN_CONFIG", "BROAD_FILESYSTEM"]},
+    {"path": "demo/agent_fixed", "expect": "OFFICIAL", "must_fire": []},
+    {"path": "demo/agent_langchain", "expect": "TOP SECRET", "must_fire": ["LETHAL_TRIFECTA", "INJECTABLE_EXEC"]},
+    {"path": "demo/agent_openai_payments", "expect": "TOP SECRET", "must_fire": ["MONEY"]}
+  ]
+}
