@@ -24,7 +24,8 @@ ORDER = list(CLASSES)
 # split into words). A trailing plural "s" is allowed automatically.
 PATTERNS = {
     "READ_UNTRUSTED": [
-        "fetch", "browse", "browser", "web", "webpage", "url", "http get", "search",
+        "fetch", "browse", "browser", "web", "webpage", "url", "http get", "web search",
+        "internet", "channel history", "thread",
         "scrape", "crawl", "inbox", "read email", "read mail", "rss", "download",
         "issue", "comment", "puppeteer", "playwright", "tavily", "serp", "duckduckgo",
         "brave search", "website", "html",
@@ -36,7 +37,8 @@ PATTERNS = {
         "sqlite", "mysql",
     ],
     "EXEC": [
-        "shell", "bash", "zsh", "exec", "execute", "run command", "run code", "terminal",
+        "shell", "bash", "zsh", "exec", "execute command", "execute code", "execute script",
+        "run command", "run code", "terminal",
         "subprocess", "python repl", "repl", "eval", "code interpreter", "powershell",
         "command", "script",
     ],

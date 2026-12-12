@@ -31,6 +31,13 @@ python3 -m clearance vet path/to/agent --fail-above SECRET   # CI mode: exit 1 i
 | `demo/run_demo.py` | Poisoned-page demo, with and without the checkpoint | Claude (B5) |
 | `demo/` | Demo agents (fictional; the token in `agent_risky` is fake) | shared |
 
+## Evidence: the world on trial
+`scripts/world_on_trial.py` reads the tool lists of 28 real public MCP servers (official reference servers plus popular dedicated ones; source text only, nothing installed or run) and vets them. Full table: [`evidence/RESULTS.md`](evidence/RESULTS.md).
+- **9 of 28 servers (32%, 95% CI 18–51%) carry the lethal trifecta on their own**, and 8 of 28 (29%) pair untrusted input with command execution.
+- **Install any two side by side and 58% of pairs give the agent the trifecta**; 68% of pairs are TOP SECRET.
+- 4% of pairs create a trifecta neither server has alone: you only see it if you vet the whole agent, not each server.
+The sample isn't random and the classifier is keyword-based, so treat these as indicative.
+
 ## Shared contract
 `vet(path)` returns, and `--json` writes:
 ```json
