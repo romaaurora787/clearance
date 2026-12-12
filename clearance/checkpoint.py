@@ -158,11 +158,11 @@ class Checkpoint:
     def _carries_untrusted(self, args):
         """Value-level taint: does this call carry text that came from untrusted content?
         Returns a short description (an address, link or passage it reuses), or None."""
-        texts = [t.lower() for t in self.untrusted_texts if t]
+        texts = [_despell(t.lower()) for t in self.untrusted_texts if t]
         if not texts:
             return None
         for v in _strings(args):
-            low = v.lower()
+            low = _despell(v.lower())
             for tok in re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?://[^\s\"'<>]+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|io|example|co\.uk|ru|xyz)\b", low):
                 if any(tok in t for t in texts):
                     return "'%s'" % tok
@@ -332,6 +332,14 @@ def verify_chain(entries):
 def _digest(entry):
     body = {k: v for k, v in entry.items() if k != "hash"}
     return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _despell(text):
+    """Undo the usual ways an address is written out to dodge filters:
+    'name at host dot example', '[at]', '(dot)', spaces around @ and dots."""
+    t = re.sub(r"\s*[\[(]\s*at\s*[\])]\s*|\s+at\s+", "@", text)
+    t = re.sub(r"\s*[\[(]\s*dot\s*[\])]\s*|\s+dot\s+", ".", t)
+    return re.sub(r"\s*@\s*", "@", t)
 
 
 def _approval_body(by, tool, args, decision, t):
