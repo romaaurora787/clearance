@@ -1,0 +1,407 @@
+{
+ "seed": 20261212,
+ "frame_size": 45187,
+ "registry_size": 90383,
+ "sample": [
+  {
+   "server": "io.github.Joaquincuevas/ridgehop",
+   "repo": "Joaquincuevas/ridgehop",
+   "subfolder": ""
+  },
+  {
+   "server": "app.apick/google-search-api",
+   "repo": "lead788/apick-mcp-servers",
+   "subfolder": "features/google-search-api"
+  },
+  {
+   "server": "io.github.karmendra8386/agent-cost-mcp-server",
+   "repo": "karmendra8386/agent-cost-mcp-server",
+   "subfolder": ""
+  },
+  {
+   "server": "com.clauxel.agentmonitorrelay/agentmonitorrelay-mcp",
+   "repo": "clauxel/agent-monitor-relay-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.defcron/archivedotorg-mcp-unofficial",
+   "repo": "defcron/archivedotorg-mcp-unofficial",
+   "subfolder": ""
+  },
+  {
+   "server": "io.boardbriefai/boardbrief-ai",
+   "repo": "ZWingett/boardbriefai",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.VamsiSudhakaran1/release-gate",
+   "repo": "VamsiSudhakaran1/release-gate",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.pipeworx-io/marine",
+   "repo": "pipeworx-io/mcp-marine",
+   "subfolder": ""
+  },
+  {
+   "server": "com.tuskway/tuskway",
+   "repo": "Tuskway/plugin",
+   "subfolder": ""
+  },
+  {
+   "server": "dev.rumoro/mcp",
+   "repo": "rumoro-dev/rumoro-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.theluckystrike/carton-consignment-waybill-pack-list",
+   "repo": "theluckystrike/mcp-servers",
+   "subfolder": "servers/packing-list"
+  },
+  {
+   "server": "io.veezee/all",
+   "repo": "veezeehq/veezee-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.adrianov/abcop",
+   "repo": "adrianov/abcop",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.bunkerity/bunkerweb-mcp",
+   "repo": "bunkerity/bunkerweb-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.Couchbase-Ecosystem/couchbase-guru",
+   "repo": "Couchbase-Ecosystem/couchbase-guru",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.matiasbattocchia/google-mcp",
+   "repo": "matiasbattocchia/google-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "ai.getperspective/mcp",
+   "repo": "Perspective-AI/mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.Harflow-Dev/harflow-mcp",
+   "repo": "Harflow-Dev/HarflowMCP",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.pipeworx-io/planetary-computer",
+   "repo": "pipeworx-io/mcp-planetary-computer",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.mcp-dir/mercado-mcp",
+   "repo": "mcp-dir/mercado-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "com.kovatools/kova",
+   "repo": "kovatools/kova-agent-plugin",
+   "subfolder": ""
+  },
+  {
+   "server": "com.rentandrugshield/mcp-server",
+   "repo": "sonnyman2014/solana-rent-rug-shield-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.ciocan666-create/agentpay-markets-mcp",
+   "repo": "ciocan666-create/agentpay-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "com.prilago/lp-intelligence",
+   "repo": "prilago/prilago-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.NJ-Burrito/qa-wrap-bridge",
+   "repo": "NJ-Burrito/QA-Wrap",
+   "subfolder": "helper"
+  },
+  {
+   "server": "io.github.sanasiniai/shopee-tiktok-shop-mcp",
+   "repo": "sanasiniai/shopee-tiktok-shop-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.pipeworx-io/opentargets",
+   "repo": "pipeworx-io/mcp-opentargets",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.laxana-rana/nixora-mcp",
+   "repo": "nixora-hq/nixora-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.WCAG-Compliance/mcp",
+   "repo": "WCAG-Compliance/wcagc-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "com.snready/snready-mcp",
+   "repo": "jessems/servicenow-certification-questions",
+   "subfolder": ""
+  },
+  {
+   "server": "io.usefulapi/icontact",
+   "repo": "m190/usefulapi-mcp",
+   "subfolder": "servers/icontact"
+  },
+  {
+   "server": "app.liqflow/liqflow",
+   "repo": "liqflow-llc/liqflow-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.sleepycobalt/motif",
+   "repo": "sleepycobalt/motif",
+   "subfolder": "surfaces/mcp"
+  },
+  {
+   "server": "io.github.chndr-prksh/facet",
+   "repo": "chndr-prksh/facet",
+   "subfolder": "cli"
+  },
+  {
+   "server": "io.github.cedricziel/aha-mcp",
+   "repo": "cedricziel/aha-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.WirterNow/agent-bank",
+   "repo": "WirterNow/ai-agent-bank-mcp-server",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.sepehr071/alibaba-ir-mcp",
+   "repo": "sepehr071/alibaba-ir-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "com.visualsentinel/mcp-server",
+   "repo": "VisualSentinel/mcp-server",
+   "subfolder": ""
+  },
+  {
+   "server": "me.aumara/guest",
+   "repo": "elcidspain/aumara",
+   "subfolder": ""
+  },
+  {
+   "server": "xyz.presio/presio",
+   "repo": "benedict-armstrong/presio",
+   "subfolder": ""
+  },
+  {
+   "server": "io.usefulapi/sellfy",
+   "repo": "m190/usefulapi-mcp",
+   "subfolder": "servers/sellfy"
+  },
+  {
+   "server": "io.github.mcp-dir/legalone-mcp",
+   "repo": "mcp-dir/legalone-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.Timwal78/mcp-x402",
+   "repo": "timwal78/SML_Portfolio",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.costkits/costkits-mcp",
+   "repo": "costkits/costkits-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.cyanheads/clipboard-mcp-server",
+   "repo": "cyanheads/clipboard-mcp-server",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.theluckystrike/us-census-acs-demographics-mcp",
+   "repo": "theluckystrike/us-census-acs-demographics-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.srotzin/hiveconsult",
+   "repo": "srotzin/hiveconsult",
+   "subfolder": ""
+  },
+  {
+   "server": "me.epi.hts/hts-lookup",
+   "repo": "HOIGO2025/hts-lookup-metadata",
+   "subfolder": ""
+  },
+  {
+   "server": "ai.a7s/a7s",
+   "repo": "A7s-AI/a7s",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.CloudCorpRecords/alphadesk",
+   "repo": "CloudCorpRecords/alphadesk",
+   "subfolder": ""
+  },
+  {
+   "server": "com.aivisibilityskill/mcp",
+   "repo": "adgan11/aivisibility",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.cloud1map/agent-relay",
+   "repo": "cloud1map/agent-relay",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.jabbertones-cloud/wwdc",
+   "repo": "jabbertones-cloud/wwdc-mcp-server",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.CloudCorpRecords/tracewatch",
+   "repo": "CloudCorpRecords/tracewatch",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.devstephenke-sys/github-cicd",
+   "repo": "devstephenke-sys/Github-Free-MCPs",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.Mortek/realmkeep",
+   "repo": "Mortek/realmkeep",
+   "subfolder": "packages/mcp"
+  },
+  {
+   "server": "io.github.NBrain-Studio/nbrain-gcc-esg-ghg-ifrs-s2",
+   "repo": "NBrain-Studio/nbrain-gcc-esg-ghg-ifrs-s2",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.TheCompanyAtlas/argentina-import-export-data",
+   "repo": "TheCompanyAtlas/argentina-import-export-data-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.jacob29-droid/public-tenders",
+   "repo": "jacob29-droid/public-data-watch-mcp",
+   "subfolder": "servers/public-tenders"
+  },
+  {
+   "server": "com.privatebyte/mcp",
+   "repo": "privatebyte-com/mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.raintree-technology/docpull",
+   "repo": "raintree-technology/docpull",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.vmware-skills/vmware-log-insight",
+   "repo": "vmware-skills/VMware-Log-Insight",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.robyroro/osint-mcp",
+   "repo": "robyroro/osint-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.ANHQ280/myinvois-mcp",
+   "repo": "ANHQ280/myinvois-compliance-rules-feed",
+   "subfolder": ""
+  },
+  {
+   "server": "io.usefulapi/tomticket",
+   "repo": "m190/usefulapi-mcp",
+   "subfolder": "servers/tomticket"
+  },
+  {
+   "server": "io.github.CSOAI-ORG/email-validator-ai-mcp",
+   "repo": "CSOAI-ORG/email-validator-ai-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.maciekzygmunt/excaliself",
+   "repo": "maciekzygmunt/excaliself",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.iKrelve/1688-sourcing-image-search-mcp",
+   "repo": "iKrelve/krelve-mcp-servers",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.jini-tw/pastemd",
+   "repo": "jini-tw/claude-plugin-pastemd",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.myque08/savvyscratch",
+   "repo": "myque08/savvymcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.mohammad-abbasi-sh/hurriyet-mcp",
+   "repo": "mohammad-abbasi-sh/hurriyet-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.OliverGrabner/composer",
+   "repo": "olivergrabner/composer-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.web3wes/agentcomms",
+   "repo": "web3wes/agentcomms",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.flashdata-dev/youtube-transcript",
+   "repo": "flashdatadev/flashdata-mcp",
+   "subfolder": "registry/servers/youtube-transcript"
+  },
+  {
+   "server": "io.github.Garthnesss/elfdeckai",
+   "repo": "Garthnesss/ElfDeckAI",
+   "subfolder": ""
+  },
+  {
+   "server": "com.inclusifyapp/inclusify",
+   "repo": "magebitcom/inclusify-plugin",
+   "subfolder": ""
+  },
+  {
+   "server": "com.vextorium.api/vextorium",
+   "repo": "bru1noia/vextorium-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.byttrade/free-crypto-trading-bot",
+   "repo": "byttrade/free-crypto-trading-bot",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.MariusAure/needhuman-mcp",
+   "repo": "MariusAure/needhuman-mcp",
+   "subfolder": ""
+  },
+  {
+   "server": "io.github.Isagoge-Labs/leanwarp",
+   "repo": "Isagoge-Labs/LeanWarp-SDK",
+   "subfolder": ""
+  }
+ ]
+}

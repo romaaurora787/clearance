@@ -1,0 +1,20 @@
+{
+ "frame": 45187,
+ "drawn": 80,
+ "with_tools": 25,
+ "trifecta_alone": 5,
+ "exec_injectable": 1,
+ "pairs": 300,
+ "pairs_trifecta": 122,
+ "pairs_new_trifecta": 12,
+ "seed": 20261212,
+ "power_counts": {
+  "READ_UNTRUSTED": 15,
+  "READ_PRIVATE": 10,
+  "EXEC": 2,
+  "WRITE": 10,
+  "SEND_OUT": 8,
+  "MONEY": 4,
+  "SELF_MODIFY": 4
+ }
+}
