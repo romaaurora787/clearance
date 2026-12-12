@@ -50,6 +50,11 @@ def main(argv=None):
     g.add_argument("server", nargs=argparse.REMAINDER)
     sv = sub.add_parser("serve", help="run the Double-O Trust Control Room demo site on this laptop")
     sv.add_argument("--port", type=int, default=8765)
+    gh = sub.add_parser("guard-http", help="checkpoint an MCP server reached over HTTP: clearance guard-http --upstream URL")
+    gh.add_argument("--upstream", required=True)
+    gh.add_argument("--port", type=int, default=9100)
+    gh.add_argument("--granted", choices=LEVELS, default="OFFICIAL")
+    gh.add_argument("--ledger")
     vf = sub.add_parser("verify", help="check a signed dossier (from vet --json --sign-key)")
     vf.add_argument("dossier")
     vf.add_argument("--key", required=True)
@@ -62,6 +67,21 @@ def main(argv=None):
         return run_guard(a)
     if a.cmd == "ledger":
         return run_ledger(a)
+    if a.cmd == "guard-http":
+        from .checkpoint import Checkpoint
+        from .http_guard import serve as serve_http
+        cp = Checkpoint(granted=a.granted)
+        if a.ledger:
+            def persist(entry):
+                with open(a.ledger, "a") as fh:
+                    fh.write(json.dumps(entry) + "\n")
+            cp.on_log = persist
+        httpd = serve_http(a.upstream, cp, port=a.port)
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        return 0
     if a.cmd == "verify":
         from .signing import verify
         with open(a.dossier) as fh:

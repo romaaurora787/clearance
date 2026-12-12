@@ -19,12 +19,12 @@ Effort is for one of us with Claude. "Today" means it can fit before the 17:45 f
 | 6 ✅ | **Intent check by a small LLM**, keyword rules as fallback. Fixes our known miss (an innocent-sounding tool that sends data out). | Accuracy |
 | 7 ✅ | **Clearance that expires**: grants valid for one task or one hour, like a day pass at the border. | Least privilege over time |
 | 8 ✅ | **Organisation policy file**: who may grant what, per team; signed approvals. | Enterprise use |
-| 9 | **Value-level taint tracking**: follow each piece of untrusted text, not the whole session. Fewer human prompts. | Usability |
+| 9 ✅ | **Value-level taint tracking**: follow each piece of untrusted text, not the whole session. Fewer human prompts. | Usability |
 | 10 ✅ | **CI gate**: GitHub Action running `clearance vet --fail-above SECRET` on every pull request that changes agent config. | Shift left |
 | 11 ✅ | **Signed, shareable dossier**: PDF or README badge showing an agent's clearance, signed so it can't be faked. | Supply chain trust |
-| 12 | **Fleet dashboard**: every agent in an organisation, its clearance, its recent crossings and refusals. | Visibility |
+| 12 ✅ | **Fleet dashboard**: every agent in an organisation, its clearance, its recent crossings and refusals. | Visibility |
 | 13 | **Bigger, random study**: sample MCP servers at random from a registry instead of picking popular ones; publish the dataset. | Evidence quality |
 | 14 ✅ | **Plug-ins for other frameworks**: LangChain, OpenAI Agents SDK and others, not just MCP. | Reach |
 
 ## Already done
-Day pass, framework plug-in, policy file, signed dossiers, CI gate, raise-only Claude second opinion (17:10; the second opinion is tested with a stand-in model only) · Spending limit, papers pinned at vetting, GitHub and calendar case files, pair checker, personnel-file and badge downloads (17:05) · Forged papers, microdot and burn notice (built 12 Dec, 16:55) · Vetting (configs, tool lists, Python code, live servers) · 7 powers and 11 rules · checkpoint with taint, human sign-off and secret watch · hash-chained ledger with tamper detection · MCP proxy tested live in Claude Desktop · 28-server study with confidence intervals · 13-case answer key (12/13) · Control Room website, live online.
+One-task pass, signed human approvals, fleet dashboard, value-level taint (opt-in), MCP over HTTP (17:12) · Day pass, framework plug-in, policy file, signed dossiers, CI gate, raise-only Claude second opinion (17:10; the second opinion is tested with a stand-in model only) · Spending limit, papers pinned at vetting, GitHub and calendar case files, pair checker, personnel-file and badge downloads (17:05) · Forged papers, microdot and burn notice (built 12 Dec, 16:55) · Vetting (configs, tool lists, Python code, live servers) · 7 powers and 11 rules · checkpoint with taint, human sign-off and secret watch · hash-chained ledger with tamper detection · MCP proxy tested live in Claude Desktop · 28-server study with confidence intervals · 13-case answer key (12/13) · Control Room website, live online.
