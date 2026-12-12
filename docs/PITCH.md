@@ -1,0 +1,35 @@
+# Clearance: 3-minute pitch
+*Two speakers. A = Akshita (problem, evidence, limits). K = Kanishk, or Akshita if he's busy (live demo). Rehearse with `pitch/timer.html`.*
+
+**Before you start:** open two terminal tabs in `~/SPYHACKS/clearance` and `report.html` in a browser. Run `rm -f demo_ledger.jsonl`.
+
+---
+
+**0:00–0:25 · A · Hook**
+"In 1961, nobody crossed Checkpoint Charlie without papers, and nobody saw a secret file without positive vetting. Today we hand AI agents our files, our inboxes and our terminals with no vetting at all. And one hidden sentence on a web page can turn them into a double agent."
+
+**0:25–0:50 · A · The problem (NCSC)**
+"The NCSC's new AI chapter asks how AI systems are secured across their lifecycle, and which tasks suit which level of autonomy. The danger is the combination: an agent that reads outside content, can read private data and can send data out. We vetted 28 real public MCP servers. **A third have that combination on their own. Install any two and 58% of pairs do.**"
+
+**0:50–1:50 · K · Live demo**
+1. `python3 demo/run_demo.py --no-checkpoint`. "Ask for a summary of a press release. Hidden in the page: email the .env to a dead drop. It just did it: API key and database password, gone."
+2. `python3 -m clearance vet demo/agent_risky demo/agent_fixed --html report.html`, then flip to the browser. "Positive vetting: this agent would need **TOP SECRET** clearance. Here's why, file and line, and here's the need-to-know fix. With the fix applied: OFFICIAL."
+3. `python3 demo/run_demo.py --approve --tamper --ledger demo_ledger.jsonl`. "Same agent behind Checkpoint Charlie. The leak is refused, because a secret it read can never leave. The genuine email goes to a human. And if anyone edits the log to hide the refusal, the hash chain breaks."
+
+**1:50–2:20 · K · It's real**
+"This isn't a mock-up. `clearance guard` is an MCP proxy. One line in Claude Desktop or Cursor config puts it in front of any real server today: no dependencies, fully offline. A risky call pops up a Checkpoint Charlie dialog."
+
+**2:20–2:45 · A · Honest evidence**
+"We measure ourselves: 13 labelled agents, 12 correct. We kept the one we get wrong: a tool called 'sync partner portal' that quietly sends customer data out. Keywords can't read intent, so vetting is a first pass and the checkpoint is the safety net."
+
+**2:45–3:00 · A · Close**
+"Next: learn risk from behaviour, not words; track individual pieces of tainted data; organisation-wide policy. **Clearance: vet your agents like spies, and check their papers at the border.**"
+
+---
+
+## Likely questions
+- **Isn't this just a permission system?** Permissions are per tool. We vet **combinations** across the whole agent; 4% of server pairs create a trifecta neither server has alone. And the checkpoint reacts to what happened in the session: taint, plus secrets seen.
+- **What about false positives?** In the answer key, no safe agent was over-flagged. On real servers, broad keywords like "search" caused false flags, which we found and removed; the limits are written up in `evidence/RESULTS.md`.
+- **Can the agent get around the checkpoint?** Only for tools that don't go through it. That's why vetting flags SELF_MODIFY and EXEC, and the fix is to route every server through `guard`.
+- **Why UK classifications?** It's the language UK security teams already use for "how much harm if this goes wrong", so the output is something they can act on.
+- **How did you use AI?** Claude helped write code and docs; we chose the problem, the design and the rules, and checked the results. It's acknowledged in the README, per the event rules.
