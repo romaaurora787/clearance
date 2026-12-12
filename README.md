@@ -27,7 +27,7 @@ Using only the US Geological Survey's public catalogue, we estimate North Korea'
 ![The nuclear tests briefing](docs/screenshots/7-tinker-tailor.png)
 
 ### NCC Group: three intercepted messages, all solved
-**Reviewed and accepted by NCC Group at the event.** We recovered a 25-strip M-138-A cipher, an M-209 machine message (after fixing three faults in the supplied material) and a 12.7-minute Morse transmission sent in code. Together they tell one story, which ends with Operation SILENT SIGNAL. Every answer was re-derived from the original files: 23 checks, all passing.
+**Reviewed and accepted by NCC Group at the event.** We recovered a 25-strip M-138-A cipher, an M-209 machine message (after fixing three faults in the supplied material) and a 12.7-minute Morse transmission sent in code. Together they tell one story, which ends with Operation SILENT SIGNAL. Every answer was re-derived from the original files, and the PDF includes the check log.
 
 **[Read the full solutions (PDF)](side-challenges/ncc-group/NCC_Group_Solutions.pdf)** · [Summary and M-209 simulator](side-challenges/ncc-group)
 
