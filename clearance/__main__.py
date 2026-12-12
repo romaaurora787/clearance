@@ -26,6 +26,7 @@ def main(argv=None):
     v.add_argument("--json")
     v.add_argument("--html")
     v.add_argument("--fail-above", choices=LEVELS)
+    v.add_argument("--policy", help="organisation policy JSON: exit 1 if any agent breaks it")
     g = sub.add_parser("guard", help="run an MCP server behind Checkpoint Charlie: clearance guard [opts] -- CMD ...")
     g.add_argument("--granted", choices=LEVELS, default="OFFICIAL", help="clearance the agent holds")
     g.add_argument("--ask", choices=["dialog", "refuse"], default="dialog",
@@ -34,6 +35,9 @@ def main(argv=None):
     g.add_argument("--burn-file", help="burn notice: if this file ever exists, revoke the agent's clearance (e.g. touch it to stop a runaway agent)")
     g.add_argument("--papers", help="vetting JSON from `clearance vet --live CMD --json FILE`: pins every tool's papers from vetting")
     g.add_argument("--spend-limit", type=float, help="MONEY calls above this many pounds always need a human")
+    g.add_argument("--valid-for", help="day pass: the clearance expires after this long, e.g. 30m, 1h, 8h")
+    g.add_argument("--policy", help="organisation policy JSON (caps --granted; sets spend limit, day pass, always-ask)")
+    g.add_argument("--agent", help="this agent's name in the policy file")
     g.add_argument("server", nargs=argparse.REMAINDER)
     sv = sub.add_parser("serve", help="run the Double-O Trust Control Room demo site on this laptop")
     sv.add_argument("--port", type=int, default=8765)
@@ -67,6 +71,15 @@ def main(argv=None):
         with open(a.html, "w") as fh:
             fh.write(render_html(dossiers))
         print("report: " + a.html)
+    if a.policy:
+        from .policy import check_dossier, load_policy
+        pol, bad = load_policy(a.policy), 0
+        for d in dossiers:
+            for p in check_dossier(pol, d):
+                print("POLICY  %s: %s" % (d["agent"], p))
+                bad += 1
+        if bad:
+            return 1
     if a.fail_above:
         worst = max(LEVELS.index(d["clearance"]) for d in dossiers)
         if worst > LEVELS.index(a.fail_above):
@@ -105,6 +118,14 @@ def run_ledger(a):
     return 0 if ok else 1
 
 
+def parse_duration(text):
+    """'90s', '30m', '1h', '2d' or a plain number of seconds -> seconds (None if empty)."""
+    if not text:
+        return None
+    unit = {"s": 1, "m": 60, "h": 3600, "d": 86400}.get(text[-1].lower())
+    return float(text[:-1]) * unit if unit else float(text)
+
+
 def run_guard(a):
     from .checkpoint import Checkpoint
     from .mcp import guard
@@ -119,8 +140,11 @@ def run_guard(a):
             dossier = json.load(fh)
         if isinstance(dossier, list):
             dossier = dossier[0]
-    cp = Checkpoint(granted=a.granted, approver=dialog_approver if a.ask == "dialog" else None,
-                    dossier=dossier, spend_limit=a.spend_limit)
+    opts = {"granted": a.granted, "spend_limit": a.spend_limit, "valid_for": parse_duration(a.valid_for)}
+    if a.policy:
+        from .policy import checkpoint_options, load_policy
+        opts = checkpoint_options(load_policy(a.policy), a.agent, a.granted)
+    cp = Checkpoint(approver=dialog_approver if a.ask == "dialog" else None, dossier=dossier, **opts)
     if a.ledger:
         def persist(entry):
             with open(a.ledger, "a") as fh:

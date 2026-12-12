@@ -1,0 +1,12 @@
+{
+  "organisation": "Northbridge Logistics (fictional)",
+  "max_clearance": "SECRET",
+  "forbid_findings": ["LETHAL_TRIFECTA", "SECRET_IN_CONFIG", "SECRET_IN_CODE"],
+  "always_ask": ["MONEY", "SELF_MODIFY"],
+  "spend_limit": 500,
+  "valid_for": "8h",
+  "agents": {
+    "research-bot": {"granted": "OFFICIAL", "valid_for": "1h"},
+    "finance-bot": {"granted": "SECRET", "spend_limit": 200}
+  }
+}

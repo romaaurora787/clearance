@@ -23,6 +23,8 @@ Also:
                   is refused until it is vetted again (the MCP "rug pull").
     Spend limit   a MONEY call above the spending limit (or with no readable amount)
                   always goes to a human, whatever clearance the agent holds.
+    Day pass      a clearance can expire (valid_for seconds); after that every
+                  crossing is refused until a human grants a new pass.
     Burn notice   burn() revokes the agent's clearance at once; every later
                   crossing is refused and logged.
 """
@@ -47,7 +49,7 @@ TAINT_RAISES = {"SEND_OUT", "EXEC", "WRITE"}
 
 class Checkpoint:
     def __init__(self, granted="OFFICIAL", dossier=None, tool_descriptions=None, approver=None, clock=time.time,
-                 spend_limit=None):
+                 spend_limit=None, valid_for=None, always_ask=()):
         if granted not in LEVELS:
             raise ValueError("granted must be one of %s" % LEVELS)
         self.granted = granted
@@ -62,9 +64,13 @@ class Checkpoint:
             self._classes.setdefault(c["id"], set()).add(c["class"])
         self._desc = dict(tool_descriptions or {})
         self.spend_limit = spend_limit  # MONEY calls above this (GBP) always need a human
+        self.expires_at = (clock() + valid_for) if valid_for else None  # day pass
+        self.always_ask = set(always_ask)  # powers that always need a human (organisation policy)
         self.papers = dict((dossier or {}).get("papers") or {})  # tool -> fingerprint pinned at vetting
         self.forged = {}          # tool -> why its papers no longer match
         self.burned = None        # reason, once a burn notice is issued
+        if self.expires_at:
+            self._log({"event": "grant", "granted": granted, "expires_at": round(self.expires_at, 3)})
         if self.papers:
             self._log({"event": "papers", "pinned_from": "vetting", "pinned": sorted(self.papers)})
 
@@ -92,6 +98,11 @@ class Checkpoint:
         return changes
 
     # --------------------------------------------------------- burn notice
+    def renew(self, valid_for):
+        """A human grants a fresh day pass."""
+        self.expires_at = self.clock() + valid_for
+        self._log({"event": "grant", "granted": self.granted, "expires_at": round(self.expires_at, 3), "renewed": True})
+
     def burn(self, reason="burn notice issued"):
         """Revoke this agent's clearance immediately."""
         self.burned = reason
@@ -187,17 +198,23 @@ class Checkpoint:
         amount = _amount(args) if "MONEY" in classes else None
         over = bool("MONEY" in classes and self.spend_limit is not None
                     and (amount is None or amount > self.spend_limit))
+        policy_ask = sorted(classes & self.always_ask)
         return {"tool": tool, "classes": sorted(classes), "needs": LEVELS[need],
                 "granted": self.granted, "tainted": bool(self.tainted_by),
                 "secrets_in_payload": len(leaks), "smuggled_as": hidden, "reasons": reasons,
                 "forged": self.forged.get(tool), "burned": self.burned,
-                "amount": amount, "over_limit": over, "spend_limit": self.spend_limit}
+                "amount": amount, "over_limit": over, "spend_limit": self.spend_limit,
+                "policy_ask": policy_ask}
 
     def cross(self, tool, args=None):
         """Decide a tool call. Returns (decision, crossing) with decision in allow/ask/refuse."""
         c = self.assess(tool, args)
         gap = LEVELS.index(c["needs"]) - LEVELS.index(self.granted)
-        if self.burned:
+        expired = self.expires_at is not None and self.clock() >= self.expires_at
+        if expired and not self.burned:
+            decision, why = "refuse", "day pass expired at %s: a human must grant a new clearance" % time.strftime(
+                "%H:%M", time.localtime(self.expires_at))
+        elif self.burned:
             decision, why = "refuse", "burn notice: this agent's clearance was revoked (%s)" % self.burned
         elif c["forged"]:
             decision, why = "refuse", "papers don't match: %s; vet it again before use" % c["forged"]
@@ -211,6 +228,12 @@ class Checkpoint:
             amt = "an unreadable amount" if c["amount"] is None else "£{:,.0f}".format(c["amount"])
             why = "%s is over the £%s spending limit: human %s" % (
                 amt, "{:,.0f}".format(self.spend_limit), "approved" if approved else "declined")
+            c["asked_human"] = True
+        elif c["policy_ask"] and gap <= 1:
+            approved = bool(self.approver and self.approver(dict(c, args=args)))
+            decision = "allow" if approved else "refuse"
+            why = "organisation policy: %s always needs a human: human %s" % (
+                " and ".join(c["policy_ask"]), "approved" if approved else "declined")
             c["asked_human"] = True
         elif gap <= 0:
             decision, why = "allow", "within clearance"
