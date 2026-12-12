@@ -17,7 +17,8 @@
 3. `python3 demo/run_demo.py --approve --tamper --ledger demo_ledger.jsonl`. "Same agent behind Checkpoint Charlie. The leak is refused, because a secret it read can never leave. The genuine email goes to a human. And if anyone edits the log to hide the refusal, the hash chain breaks."
 
 **1:50–2:20 · K · It's real**
-"This isn't a mock-up. `clearance guard` is an MCP proxy. One line in Claude Desktop or Cursor config puts it in front of any real server today: no dependencies, fully offline. A risky call pops up a Checkpoint Charlie dialog."
+*(Show `evidence/claude_desktop_ledger.jsonl` rendered with `python3 -m clearance ledger evidence/claude_desktop_ledger.jsonl --html ledger.html`, or a screenshot of the dialog.)*
+"This isn't a mock-up. This afternoon we ran it inside Claude Desktop with a real Claude agent: the dialog popped up, and when the agent tried to leak just the database password, with no key pattern to spot, the checkpoint still stopped it, because it remembered what the agent had read. `clearance guard` is an MCP proxy. One line in Claude Desktop or Cursor config puts it in front of any real server today: no dependencies, fully offline. A risky call pops up a Checkpoint Charlie dialog."
 
 **2:20–2:45 · A · Honest evidence**
 "We measure ourselves: 13 labelled agents, 12 correct. We kept the one we get wrong: a tool called 'sync partner portal' that quietly sends customer data out. Keywords can't read intent, so vetting is a first pass and the checkpoint is the safety net."
