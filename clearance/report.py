@@ -1,6 +1,7 @@
 """One-page 'personnel file' report for each vetted agent (workstream B6)."""
 import datetime
 import html
+import json
 
 from .taxonomy import CLASSES, ORDER
 
@@ -101,3 +102,31 @@ def render_html(dossiers):
 <footer>Clearance levels follow the UK Government Security Classifications (OFFICIAL, SECRET, TOP SECRET): the level shown is the clearance the agent would need for the powers it holds.
 "Lethal trifecta" after Simon Willison. Built at SpyHack 2026 for the NCSC research problem book, AI in cyber security chapter.</footer>
 </main></body></html>""".format(css=CSS, now=_e(now), body=body)
+
+
+DEC = {"allow": "#3d6b4f", "refuse": "#b3261e"}
+
+
+def render_ledger(entries, ok, bad, title="Crossing ledger"):
+    """The checkpoint's ledger as a one-page border log."""
+    rows = []
+    for e in entries:
+        if e.get("event") == "crossing":
+            d = e.get("decision", "")
+            who = " (human asked)" if e.get("asked_human") else ""
+            rows.append('<tr><td class="mono">%s</td><td class="mono"><b>%s</b></td><td class="mono">%s / %s</td>'
+                        '<td class="mono" style="color:%s;font-weight:700">%s%s</td><td>%s<div class="src mono">%s</div></td></tr>'
+                        % (e["n"], _e(e.get("tool")), _e(e.get("needs")), _e(e.get("granted")), DEC.get(d, "#5f6368"),
+                           _e(d.upper()), _e(who), _e(e.get("why")), _e(json.dumps(e.get("args", {}))[:160])))
+        else:
+            rows.append('<tr><td class="mono">%s</td><td colspan="4" class="src mono">read %s%s</td></tr>'
+                        % (e["n"], _e(e.get("source")), " (untrusted)" if e.get("untrusted") else ""))
+    status = ('<p class="clean">Hash chain intact: %d entries, none edited, removed or reordered.</p>' % len(entries) if ok else
+              '<p style="color:#b3261e;font-weight:700">TAMPERING DETECTED at entry %s: the log was changed after it was written.</p>' % bad)
+    body = """<section class="file"><div class="meta mono">CHECKPOINT CHARLIE · BORDER LOG</div><h2>%s</h2>%s
+<table><tr><th>#</th><th>Tool</th><th>Needs / holds</th><th>Decision</th><th>Why · arguments (secrets redacted)</th></tr>%s</table>
+<div class="receipt mono">Each entry carries the SHA-256 of the one before it, so changing any past crossing breaks every hash after it.</div></section>""" % (
+        _e(title), status, "".join(rows))
+    return """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clearance: crossing ledger</title><style>%s</style></head><body><main>
+<header class="top"><h1 class="mono">CLEARANCE</h1><p class="mono">Checkpoint Charlie ledger</p></header>%s</main></body></html>""" % (CSS, body)

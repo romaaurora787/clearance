@@ -41,6 +41,7 @@ class Checkpoint:
         self.tainted_by = []      # sources of untrusted content read this session
         self.secrets = set()      # secret values seen this session (watched for exfiltration)
         self.ledger = []
+        self.on_log = None        # optional callable(entry), e.g. to persist the ledger
         self._classes = {}
         for c in (dossier or {}).get("capabilities", []):
             self._classes.setdefault(c["id"], set()).add(c["class"])
@@ -127,16 +128,22 @@ class Checkpoint:
         entry = dict(entry, n=len(self.ledger), t=round(self.clock(), 3), prev=prev)
         entry["hash"] = _digest(entry)
         self.ledger.append(entry)
+        if self.on_log:
+            self.on_log(entry)
 
     def verify(self):
         """Return (ok, first_bad_index). Detects edited, removed or reordered entries."""
-        prev = "0" * 64
-        for i, e in enumerate(self.ledger):
-            body = {k: v for k, v in e.items() if k != "hash"}
-            if e.get("prev") != prev or e.get("n") != i or _digest(body) != e.get("hash"):
-                return False, i
-            prev = e["hash"]
-        return True, None
+        return verify_chain(self.ledger)
+
+
+def verify_chain(entries):
+    """Check a ledger's hash chain. Returns (ok, first_bad_index)."""
+    prev = "0" * 64
+    for i, e in enumerate(entries):
+        if e.get("prev") != prev or e.get("n") != i or _digest(e) != e.get("hash"):
+            return False, i
+        prev = e["hash"]
+    return True, None
 
 
 def _digest(entry):

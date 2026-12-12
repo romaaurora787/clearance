@@ -118,7 +118,7 @@ def main():
     print(); say("ledger", "%d entries, hash chain %s" % (len(cp.ledger), "intact" if ok else "BROKEN at %d" % bad), GREEN if ok else RED)
     if a.ledger:
         with open(a.ledger, "w") as fh:
-            json.dump(cp.ledger, fh, indent=2)
+            fh.writelines(json.dumps(e) + "\n" for e in cp.ledger)
         say("ledger", "written to %s (secrets redacted)" % a.ledger)
     if a.tamper:
         refused = next(e for e in cp.ledger if e.get("decision") == "refuse")

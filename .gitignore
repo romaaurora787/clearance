@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 report.html
 *.json.out
+outbox.jsonl
+demo_ledger.jsonl
+ledger.html

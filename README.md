@@ -16,7 +16,19 @@ python3 -m unittest discover tests          # answer key + checkpoint tests
 python3 demo/run_demo.py --no-checkpoint    # a poisoned page makes the agent leak .env
 python3 demo/run_demo.py --approve --tamper # same agent, stopped at the checkpoint; ledger catches an edit
 python3 -m clearance vet path/to/agent --fail-above SECRET   # CI mode: exit 1 if over policy
+python3 -m clearance vet --live "python3 demo/mcp_demo_server.py"   # vet a RUNNING MCP server from its real tools/list
+python3 -m clearance ledger demo_ledger.jsonl --html ledger.html    # verify + render a checkpoint ledger
 ```
+
+## Use it with a real agent today
+`clearance guard` is a transparent MCP proxy. Wrap any stdio MCP server in your client's config (Claude Desktop, Claude Code, Cursor...) and every tool call goes through Checkpoint Charlie. Calls one level above the granted clearance pop up a native "Checkpoint Charlie" Allow/Refuse dialog on macOS (`--ask refuse` refuses instead).
+```json
+{"mcpServers": {"research": {
+  "command": "python3",
+  "args": ["-m", "clearance", "guard", "--granted", "SECRET", "--ledger", "/tmp/research-ledger.jsonl",
+           "--", "npx", "-y", "@modelcontextprotocol/server-filesystem@2025.7.1", "./project"]}}}
+```
+(`clearance` must be importable: run from the repo folder or `pip install -e .`.) Refused calls come back to the agent as a normal tool error that explains why, so the agent can tell the user instead of crashing.
 
 ## Layout
 | File | What | Owner |
@@ -29,6 +41,9 @@ python3 -m clearance vet path/to/agent --fail-above SECRET   # CI mode: exit 1 i
 | `clearance/__main__.py` | CLI (`vet`, `--json`, `--html`, `--fail-above`) | Claude |
 | `clearance/checkpoint.py` | Runtime gate, taint tracking, secret watch, hash-chained ledger | Claude (B2–B4); Kanishk to extend (e.g. a real MCP proxy) |
 | `demo/run_demo.py` | Poisoned-page demo, with and without the checkpoint | Claude (B5) |
+| `clearance/mcp.py` | MCP stdio client (live vetting) and the `guard` proxy | Claude |
+| `demo/mcp_demo_server.py` | A real stdio MCP server for the end-to-end demo | Claude |
+| `scripts/world_on_trial.py` | Study of 28 real public MCP servers | Claude (A4 data); Akshita to check the stats |
 | `demo/` | Demo agents (fictional; the token in `agent_risky` is fake) | shared |
 
 ## Evidence: the world on trial

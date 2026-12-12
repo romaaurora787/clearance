@@ -1,0 +1,16 @@
+[project]
+name = "clearance"
+version = "0.2.0"
+description = "Positive vetting and a border checkpoint for AI agents (SpyHack 2026)"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+clearance = "clearance.__main__:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["clearance"]

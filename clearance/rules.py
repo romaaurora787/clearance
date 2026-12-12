@@ -111,3 +111,13 @@ def vet(path):
         "findings": findings,
         "files_read": files,
     }
+
+
+def vet_live(cmd, label=None):
+    """Vet a running MCP server from its real tools/list (cmd is a list of argv)."""
+    from .mcp import live_capabilities
+
+    name, tools, caps = live_capabilities(cmd, label)
+    findings, level = evaluate(caps, [])
+    return {"agent": name, "path": " ".join(cmd), "clearance": level, "capabilities": caps,
+            "findings": findings, "files_read": ["live tools/list: %d tools" % len(tools)]}
