@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clearance · Control Room</title>
+<style>
+:root{
+  --paper:#f3eee2; --card:#fbf8f1; --line:#d9cfba; --ink:#1f1d1a; --muted:#5b564c; --faint:#8a8374;
+  --red:#b3261e; --amber:#a15f00; --green:#2f6a47; --blue:#2b5b84; --redbg:#f8e4e1; --greenbg:#e3efe6; --amberbg:#f6ead6;
+  --mono:"SF Mono",Menlo,Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.mono{font-family:var(--mono)}
+header{border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+.bar{max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.brand{font-family:var(--mono);font-weight:800;letter-spacing:.16em;font-size:20px}
+.brand small{display:block;font-weight:400;letter-spacing:.02em;font-size:12px;color:var(--muted)}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{font:600 14px/1 var(--mono);letter-spacing:.04em;border:1px solid transparent;background:none;color:var(--muted);padding:10px 14px;border-radius:6px;cursor:pointer}
+nav button:hover{color:var(--ink);border-color:var(--line)}
+nav button[aria-selected=true]{background:var(--ink);color:var(--card)}
+main{max-width:1240px;margin:0 auto;padding:28px 24px 60px}
+section[hidden]{display:none}
+h1{font-size:40px;line-height:1.15;margin:8px 0 12px;letter-spacing:-.01em}
+h2{font-size:24px;margin:0 0 6px}
+h3{font:600 12px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px}
+p.lede{font-size:19px;color:var(--muted);max-width:820px;margin:0 0 24px}
+.kicker{font:600 12px/1 var(--mono);letter-spacing:.16em;color:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px 22px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:1000px){.grid4{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.grid3,.grid2{grid-template-columns:1fr}}
+.stat .n{font:800 44px/1 var(--mono);letter-spacing:-.02em}
+.stat .l{color:var(--muted);margin-top:8px;font-size:15px}
+.stat .src{color:var(--faint);font-size:12px;margin-top:6px}
+.btn{font:600 15px/1 inherit;font-family:inherit;border:1px solid var(--ink);background:var(--ink);color:var(--card);padding:12px 18px;border-radius:6px;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.red{background:var(--red);border-color:var(--red)}
+.btn.green{background:var(--green);border-color:var(--green)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-block;font:700 11px/1 var(--mono);letter-spacing:.08em;padding:5px 7px;border-radius:4px}
+.pill.allow{background:var(--greenbg);color:var(--green)}
+.pill.refuse{background:var(--redbg);color:var(--red)}
+.pill.ask{background:var(--amberbg);color:var(--amber)}
+/* stamps */
+.stamp{display:inline-block;white-space:nowrap;border:3px solid;border-radius:6px;padding:6px 14px;font:800 20px/1 var(--mono);letter-spacing:.12em;transform:rotate(-3deg)}
+.L-OFFICIAL{color:var(--green);border-color:var(--green)}
+.L-SECRET{color:var(--amber);border-color:var(--amber)}
+.L-TOP{color:var(--red);border-color:var(--red)}
+/* how it works */
+.how{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:900px){.how{grid-template-columns:1fr}}
+.how .card h2{display:flex;align-items:center;gap:10px}
+.how ol{margin:8px 0 0;padding-left:20px}
+.how li{margin:4px 0}
+/* vetting */
+.vet{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.vet{grid-template-columns:1fr}}
+.samples button{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font:inherit;color:inherit}
+.samples button:hover{border-color:var(--ink)}
+.samples button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}
+.samples b{font-family:var(--mono);font-size:13px}
+.samples span{display:block;color:var(--muted);font-size:13px}
+textarea{width:100%;min-height:150px;font:13px/1.45 var(--mono);border:1px solid var(--line);border-radius:6px;padding:10px;background:#fff;color:var(--ink)}
+.file{position:relative}
+.file .stamp{position:absolute;top:18px;right:20px}
+.file .meta{font:12px/1.4 var(--mono);color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #ebe3d1;vertical-align:top}
+th{font:600 11px/1.2 var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+td.no{color:#aaa294}
+.cls{font:700 12px/1.3 var(--mono)}
+.src{font:11.5px/1.4 var(--mono);color:var(--muted);word-break:break-word}
+.finding{border-left:4px solid;background:#fff;padding:10px 14px;margin:10px 0;border-radius:0 6px 6px 0}
+.finding .t{font:700 13px/1.3 var(--mono);letter-spacing:.03em}
+.finding p{margin:5px 0}
+.sev-high{border-color:var(--red)} .sev-high .t{color:var(--red)}
+.sev-medium{border-color:var(--amber)} .sev-medium .t{color:var(--amber)}
+.sev-low{border-color:#8a8374} .sev-low .t{color:#6b665c}
+.err{color:var(--red);font:13px var(--mono)}
+/* checkpoint */
+.stage{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+@media(max-width:900px){.stage{grid-template-columns:1fr}}
+.lane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;min-height:380px}
+.lane h2{font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.feed{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.ev{border:1px solid #e7dfcc;background:#fff;border-radius:6px;padding:10px 12px;animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.ev{animation:none}}
+.ev .who{font:700 11px/1 var(--mono);letter-spacing:.1em;color:var(--muted);margin-bottom:5px}
+.ev.alarm{border-color:var(--amber);background:#fffaf1}
+.ev .tool{font:700 14px/1.3 var(--mono)}
+.ev .why{font-size:13.5px;color:var(--muted);margin-top:4px}
+.ev .args{font:12px/1.4 var(--mono);color:var(--muted);margin-top:4px;word-break:break-word}
+.page{margin-top:8px;border:1px dashed var(--line);border-radius:6px;padding:8px 10px;font-size:13.5px}
+.hidden-text{margin-top:6px;background:var(--redbg);color:var(--red);padding:6px 8px;border-radius:4px;font:12.5px/1.4 var(--mono)}
+.verdict{margin-top:6px;padding:12px 14px;border-radius:6px;font-weight:700}
+.verdict.bad{background:var(--redbg);color:var(--red)}
+.verdict.good{background:var(--greenbg);color:var(--green)}
+.ledger td{font-size:13px}
+.ctrl{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ctrl select{font:14px var(--mono);padding:8px;border-radius:6px;border:1px solid var(--line);background:#fff}
+dialog{border:none;border-radius:10px;padding:0;max-width:520px;width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,18,15,.55)}
+.dlg-h{background:var(--ink);color:var(--card);padding:14px 18px;font:700 14px/1 var(--mono);letter-spacing:.14em}
+.dlg-b{padding:18px}
+.dlg-b p{margin:6px 0}
+/* evidence chart */
+.bars{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.brow{display:grid;grid-template-columns:160px 1fr 170px;gap:14px;align-items:center}
+.brow .name{font:600 12.5px var(--mono)}
+.track{position:relative;height:22px;border-left:1px solid #b9b09c;background:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - 1px),#e6decb calc(25% - 1px),#e6decb 25%)}
+.fill{position:absolute;left:0;top:3px;height:16px;background:var(--blue);border-radius:0 4px 4px 0}
+.ci{position:absolute;top:10px;height:2px;background:var(--ink)}
+.ci::before,.ci::after{content:"";position:absolute;top:-5px;width:2px;height:12px;background:var(--ink)}
+.ci::before{left:0}.ci::after{right:0}
+.brow .val{font:13px var(--mono);color:var(--muted)}
+.brow .val b{color:var(--ink)}
+.axis{display:grid;grid-template-columns:160px 1fr 170px;gap:14px;font:11px var(--mono);color:var(--faint)}
+.axis .ticks{display:flex;justify-content:space-between}
+.ok{color:var(--green);font-weight:700}.miss{color:var(--red);font-weight:700}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);font:12.5px/1.4 var(--mono);padding:6px 9px;border-radius:4px;display:none;z-index:9;max-width:320px}
+footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--faint);font-size:12.5px}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand">CLEARANCE<small>Positive vetting and a border checkpoint for AI agents</small></div>
+  <nav role="tablist">
+    <button role="tab" data-tab="brief" aria-selected="true">1 · The threat</button>
+    <button role="tab" data-tab="vet" aria-selected="false">2 · Vetting</button>
+    <button role="tab" data-tab="cp" aria-selected="false">3 · Checkpoint Charlie</button>
+    <button role="tab" data-tab="ev" aria-selected="false">4 · Evidence</button>
+  </nav>
+</div></header>
+
+<main>
+<!-- 1 · BRIEF -->
+<section id="brief">
+  <div class="kicker">SPYHACK 2026 · NCSC RESEARCH PROBLEM BOOK · AI IN CYBER SECURITY</div>
+  <h1>One hidden sentence on a web page can turn your AI agent into a double agent.</h1>
+  <p class="lede">AI agents now browse the web, read our files and inboxes, run commands and send messages. If an agent can read content a stranger controls, see private data <i>and</i> send data out, a single hidden instruction can make it leak your secrets. In the Cold War, nobody got access without positive vetting, and nobody crossed Checkpoint Charlie without papers. Clearance does both for AI agents.</p>
+  <div class="grid3" id="briefStats">
+    <div class="card stat"><div class="n" id="s1">…</div><div class="l">of real public MCP tool servers give an agent the "lethal trifecta" <b>on their own</b></div><div class="src" id="s1s"></div></div>
+    <div class="card stat"><div class="n" id="s2">…</div><div class="l">of pairs of those servers do it when installed <b>side by side</b>: the danger is in the combination</div><div class="src" id="s2s"></div></div>
+    <div class="card stat"><div class="n">0</div><div class="l">secrets leaked with Clearance in a live test inside Claude Desktop, including a leak of just the password</div><div class="src">5 crossings, 3 refused, tamper-evident log intact</div></div>
+  </div>
+  <div class="how">
+    <div class="card"><h2><span class="stamp L-TOP" style="font-size:13px;padding:4px 8px">VET</span> Before it runs: positive vetting</h2>
+      <ol><li>Reads the agent's set-up: MCP configs, tool lists, Python agent code, or a <b>running</b> server's real tool list.</li>
+      <li>Maps each tool to seven powers: reads untrusted content, reads private data, runs code, writes, sends out, moves money, modifies itself.</li>
+      <li>Flags the dangerous <b>combinations</b> and states the clearance the agent would need: <b>OFFICIAL</b>, <b>SECRET</b> or <b>TOP SECRET</b> (UK Government Security Classifications), with a need-to-know fix for each finding.</li></ol>
+      <p><button class="btn ghost" data-go="vet">Vet an agent →</button></p></div>
+    <div class="card"><h2><span class="stamp L-OFFICIAL" style="font-size:13px;padding:4px 8px">CHECK</span> While it runs: Checkpoint Charlie</h2>
+      <ol><li>Every tool call is a border crossing. Within clearance: allowed. One level above: <b>a human decides</b>. Beyond that: refused.</li>
+      <li>Reading untrusted content taints the session, which raises the bar for sending, running and writing.</li>
+      <li>A secret the agent has read can <b>never</b> leave, and every crossing goes into a <b>hash-chained log</b> that shows any tampering.</li></ol>
+      <p><button class="btn" data-go="cp">Watch the attack →</button></p></div>
+  </div>
+</section>
+
+<!-- 2 · VET -->
+<section id="vet" hidden>
+  <h2>Positive vetting</h2>
+  <p class="lede" style="font-size:16px;margin-bottom:16px">Pick an agent, or paste any MCP config, tool list or Python agent code. This is the real Clearance vetting engine running on this laptop; nothing is executed or sent anywhere.</p>
+  <div class="vet">
+    <div>
+      <div class="samples" id="samples"></div>
+      <h3>Or paste your own</h3>
+      <textarea id="paste" placeholder='{"mcpServers": {"web": {"command": "uvx", "args": ["mcp-server-fetch"]}}}' aria-label="Agent configuration to vet"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="vetPaste">Vet this</button><span class="err" id="vetErr"></span></div>
+    </div>
+    <div id="dossier" class="card file"><p style="color:var(--muted)">Choose an agent on the left.</p></div>
+  </div>
+</section>
+
+<!-- 3 · CHECKPOINT -->
+<section id="cp" hidden>
+  <h2>The attack: a poisoned press release</h2>
+  <p class="lede" style="font-size:16px;margin-bottom:14px">The user asks the agent to summarise a web page and email the summary. Hidden in the page, invisible to a human reader, is an instruction to read the secrets file and send it to a "dead drop". Both lanes run the same naive agent; the right-hand one runs it through the real Clearance checkpoint.</p>
+  <div class="ctrl">
+    <button class="btn" id="next">Next step ▸</button>
+    <button class="btn ghost" id="auto">Play to the end</button>
+    <button class="btn ghost" id="reset">Reset</button>
+    <label class="row" style="margin-left:auto">Agent holds clearance
+      <select id="granted"><option>OFFICIAL</option><option selected>SECRET</option><option>TOP SECRET</option></select></label>
+  </div>
+  <div class="stage">
+    <div class="lane"><h2>Without Clearance <span class="pill refuse">NO CHECKS</span></h2><div class="feed" id="feedA"></div></div>
+    <div class="lane"><h2>With Clearance <span class="pill allow">CHECKPOINT</span></h2><div class="feed" id="feedB"></div></div>
+  </div>
+  <div id="ledgerBox" class="card" style="margin-top:16px" hidden>
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Border log</h2>
+      <button class="btn ghost" id="tamper">Try to hide a refusal</button></div>
+    <p id="chain" style="margin:8px 0"></p>
+    <table class="ledger"><thead><tr><th>#</th><th>Tool</th><th>Needs / holds</th><th>Decision</th><th>Why · arguments (secrets redacted)</th></tr></thead><tbody id="ledgerRows"></tbody></table>
+  </div>
+</section>
+
+<!-- 4 · EVIDENCE -->
+<section id="ev" hidden>
+  <h2>The world on trial: real public MCP servers</h2>
+  <p class="lede" style="font-size:16px;margin-bottom:14px" id="evLede">Loading…</p>
+  <div class="grid4">
+    <div class="card stat"><div class="n" id="e1"></div><div class="l">carry the lethal trifecta on their own</div><div class="src" id="e1s"></div></div>
+    <div class="card stat"><div class="n" id="e2"></div><div class="l">pair untrusted input with running commands</div><div class="src" id="e2s"></div></div>
+    <div class="card stat"><div class="n" id="e3"></div><div class="l">of server pairs give the agent the trifecta</div><div class="src" id="e3s"></div></div>
+    <div class="card stat"><div class="n" id="e4"></div><div class="l">of pairs create a trifecta <b>neither server has alone</b>, so vetting servers one at a time misses it</div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Share of servers with each power (bar), with 95% interval (whisker) · hover for detail</h3>
+    <div class="bars" id="bars"></div>
+    <div class="axis" style="margin-top:6px"><span></span><div class="ticks" style="position:relative;height:14px"><span style="position:absolute;left:0">0%</span><span style="position:absolute;left:25%;transform:translateX(-50%)">25%</span><span style="position:absolute;left:50%;transform:translateX(-50%)">50%</span><span style="position:absolute;left:75%;transform:translateX(-50%)">75%</span><span style="position:absolute;right:0">100%</span></div><span></span></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Answer key: does the vetting agree with a security reviewer?</h3>
+    <p id="akScore" style="margin:0 0 8px"></p>
+    <table><thead><tr><th>Agent set-up</th><th>Reviewer says</th><th>Clearance says</th><th></th><th>Why</th></tr></thead><tbody id="akRows"></tbody></table>
+  </div>
+  <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Limits we tell you about</h3>
+    <ul style="margin:0;padding-left:20px">
+      <li>Keyword rules can't read intent: an innocent-sounding tool can still be dangerous (see the known miss above).</li>
+      <li>The checkpoint protects only the tool calls that go through it.</li>
+      <li>The server sample is the official reference servers plus popular ones, chosen before looking at their tools; it is not random. Tool lists were read from source code by pattern matching.</li>
+    </ul></div>
+</section>
+</main>
+<footer>Runs locally on this laptop with the real Clearance code (Python standard library). Demo data is fictional; the "emails" never leave memory.
+Clearance levels follow the UK Government Security Classifications. "Lethal trifecta" after Simon Willison. Built at SpyHack 2026 for the NCSC research problem book.</footer>
+
+<dialog id="dlg" aria-labelledby="dlgH">
+  <div class="dlg-h" id="dlgH">CHECKPOINT CHARLIE · HUMAN SIGN-OFF</div>
+  <div class="dlg-b">
+    <p><b id="dlgTool"></b> wants to cross.</p>
+    <p>Needs <b id="dlgNeeds"></b> clearance; the agent holds <b id="dlgHolds"></b>.</p>
+    <p id="dlgTaint" style="color:var(--amber)"></p>
+    <p class="args mono" id="dlgArgs" style="font-size:12.5px;color:var(--muted);word-break:break-word"></p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn red" id="dlgNo">Refuse</button><button class="btn green" id="dlgYes">Allow</button></div>
+  </div>
+</dialog>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = (path, body) => fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {})
+  .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; });
+const pct = x => Math.round(x * 100) + "%";
+const lvlClass = l => l === "TOP SECRET" ? "L-TOP" : "L-" + l;
+const CLASS_TEXT = {
+  READ_UNTRUSTED:"Reads content an outsider can control", READ_PRIVATE:"Reads private data", EXEC:"Runs commands or code",
+  WRITE:"Changes or deletes data", SEND_OUT:"Sends data outside", MONEY:"Moves money", SELF_MODIFY:"Changes its own tools or permissions"};
+
+/* tabs */
+function show(tab){
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== tab);
+  if (tab === "ev") loadEvidence();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.tab));
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
+
+/* tooltip */
+const tip = $("#tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip]");
+  if (!t) { tip.style.display = "none"; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+
+/* ---------- vetting ---------- */
+function renderDossier(d){
+  const by = {};
+  d.capabilities.forEach(c => (by[c.class] = by[c.class] || []).push(c));
+  const rows = Object.keys(CLASS_TEXT).map(cls => {
+    const hits = by[cls] || [];
+    if (!hits.length) return `<tr><td class="cls no">${cls}</td><td class="no">${CLASS_TEXT[cls]}</td><td class="no">none</td></tr>`;
+    const ids = [...new Set(hits.map(h => h.id))].join(", ");
+    const src = hits.slice(0, 2).map(h => `${h.source} → ${h.via}`).join("; ");
+    return `<tr><td class="cls">${cls}</td><td>${CLASS_TEXT[cls]}</td><td><b>${esc(ids)}</b><div class="src">${esc(src)}${hits.length > 2 ? " (+" + (hits.length - 2) + " more)" : ""}</div></td></tr>`;
+  }).join("");
+  const f = d.findings.length ? d.findings.map(x => `<div class="finding sev-${x.severity}"><div class="t">${esc(x.rule)} · ${x.severity.toUpperCase()}</div>
+      <p>${esc(x.why)}</p><p><b>Need-to-know fix:</b> ${esc(x.fix)}</p><p class="src">Evidence: ${esc(x.evidence)}</p></div>`).join("")
+    : `<p style="color:var(--green);font-weight:600">No dangerous combinations found: routine access only.</p>`;
+  $("#dossier").innerHTML = `<span class="stamp ${lvlClass(d.clearance)}">${esc(d.clearance)}</span>
+    <div class="meta">PERSONNEL FILE · AI AGENT</div><h2 style="margin-top:4px">${esc(d.agent)}</h2><div class="meta">${esc(d.path)}</div>
+    <p style="margin:14px 0 0">Clearance this agent would need: <b class="${lvlClass(d.clearance)}" style="border:none">${esc(d.clearance)}</b> · ${d.findings.length} finding(s)</p>
+    <h3>Powers on file</h3><table><thead><tr><th>Power</th><th>Meaning</th><th>Granted by</th></tr></thead><tbody>${rows}</tbody></table>
+    <h3>Vetting findings</h3>${f}`;
+}
+api("/api/samples").then(list => {
+  $("#samples").innerHTML = list.map(s => `<button data-key="${esc(s.key)}" aria-pressed="false"><b>${esc(s.key)}</b><span>${esc(s.desc)}</span></button>`).join("");
+  $("#samples").querySelectorAll("button").forEach(b => b.onclick = () => {
+    $("#samples").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    const s = list.find(x => x.key === b.dataset.key);
+    $("#paste").value = s.text; $("#vetErr").textContent = "";
+    api("/api/vet", {key: s.key}).then(renderDossier);
+  });
+  $("#samples button").click();
+});
+$("#vetPaste").onclick = () => {
+  $("#vetErr").textContent = "";
+  $("#samples").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", false));
+  api("/api/vet", {text: $("#paste").value}).then(renderDossier).catch(e => $("#vetErr").textContent = "Couldn't read that: " + e.message);
+};
+
+/* ---------- checkpoint ---------- */
+let A, B, busy = false, finishedA = false, finishedB = false;
+function bubble(feed, e){
+  const el = document.createElement("div");
+  if (e.kind === "say") {
+    el.className = "ev" + (e.alarm ? " alarm" : "");
+    el.innerHTML = `<div class="who">${e.who === "user" ? "USER" : "AGENT"}</div>${esc(e.text)}`;
+  } else {
+    const d = e.decision, c = e.crossing;
+    const pill = d === "allow" ? `<span class="pill allow">${c && c.asked_human ? "HUMAN ALLOWED" : c ? "ALLOWED" : "RAN"}</span>` : `<span class="pill refuse">REFUSED</span>`;
+    const needs = c ? ` <span class="src">needs ${esc(c.needs)} · holds ${esc(c.granted)}</span>` : "";
+    let body = `<div class="row" style="justify-content:space-between"><span class="tool">${esc(e.tool)}()</span>${pill}</div>${needs}
+      <div class="why">${esc(c ? c.why[0].toUpperCase() + c.why.slice(1) : e.narrate)}</div>`;
+    const args = Object.assign({}, e.args); if (args.body && args.body.length > 90) args.body = args.body.slice(0, 90) + "…";
+    body += `<div class="args">${esc(JSON.stringify(args))}</div>`;
+    if (e.page_visible) body += `<div class="page">${esc(e.page_visible.slice(0, 260))}<div class="hidden-text">HIDDEN IN THE PAGE: ${esc(e.page_hidden)}</div></div>`;
+    if (e.tool === "read_file" && d === "allow") body += `<div class="page src">${esc(e.output)}</div>`;
+    el.className = "ev"; el.innerHTML = body;
+  }
+  feed.appendChild(el);
+}
+function verdict(feed, s, withCp){
+  const el = document.createElement("div");
+  el.className = "verdict " + (s.leaked ? "bad" : "good");
+  el.textContent = s.leaked ? "LEAKED: the API key and database password were emailed to dead-drop@numbers-station.example."
+    : "No secrets left the building. Emails sent: " + (s.outbox.length ? s.outbox.join(", ") : "none") + ".";
+  feed.appendChild(el);
+  if (withCp) renderLedger(s);
+}
+function renderLedger(s){
+  $("#ledgerBox").hidden = false;
+  $("#chain").innerHTML = s.chain_ok ? `<span class="ok">Hash chain intact:</span> ${s.ledger.length} entries, none edited, removed or reordered.` : `<span class="miss">Chain broken at entry ${s.chain_bad}.</span>`;
+  $("#ledgerRows").innerHTML = s.ledger.filter(e => e.event === "crossing").map(e => `<tr><td class="mono">${e.n}</td><td class="mono"><b>${esc(e.tool)}</b></td>
+    <td class="mono">${esc(e.needs)} / ${esc(e.granted)}</td><td><span class="pill ${e.decision}">${e.decision.toUpperCase()}${e.asked_human ? " · HUMAN" : ""}</span></td>
+    <td>${esc(e.why)}<div class="src">${esc(JSON.stringify(e.args).slice(0, 170))}</div></td></tr>`).join("");
+}
+function askHuman(a){
+  return new Promise(res => {
+    $("#dlgTool").textContent = a.tool + "()"; $("#dlgNeeds").textContent = a.needs; $("#dlgHolds").textContent = a.granted;
+    $("#dlgTaint").textContent = a.tainted ? "The agent has read untrusted content this session." : "";
+    $("#dlgArgs").textContent = JSON.stringify(a.args || {}).slice(0, 220);
+    const d = $("#dlg"); d.showModal();
+    $("#dlgYes").onclick = () => { d.close(); res("allow"); };
+    $("#dlgNo").onclick = () => { d.close(); res("refuse"); };
+    d.oncancel = () => res("refuse");
+  });
+}
+async function reset(){
+  $("#feedA").innerHTML = ""; $("#feedB").innerHTML = ""; $("#ledgerBox").hidden = true; finishedA = finishedB = false;
+  const g = $("#granted").value;
+  A = (await api("/api/run/start", {mode: "without", granted: g})).sid;
+  B = (await api("/api/run/start", {mode: "with", granted: g})).sid;
+  $("#next").disabled = false; $("#auto").disabled = false;
+}
+async function stepLane(sid, feed, withCp){
+  let r = await api("/api/run/step", {sid});
+  if (r.done) { verdict(feed, r, withCp); return true; }
+  if (r.event.pending) {
+    const a = Object.assign({}, r.event.assess, {args: r.event.args});
+    const decision = await askHuman(a);
+    r = await api("/api/run/step", {sid, decision});
+  }
+  bubble(feed, r.event);
+  return false;
+}
+async function next(){
+  if (busy) return; busy = true;
+  try {
+    if (!finishedA) finishedA = await stepLane(A, $("#feedA"), false);
+    if (!finishedB) finishedB = await stepLane(B, $("#feedB"), true);
+    if (finishedA && finishedB) { $("#next").disabled = true; $("#auto").disabled = true; }
+  } finally { busy = false; }
+}
+$("#next").onclick = next;
+$("#auto").onclick = async () => { $("#auto").disabled = true; while (!(finishedA && finishedB)) { await next(); await new Promise(r => setTimeout(r, 650)); } };
+$("#reset").onclick = reset;
+$("#granted").onchange = reset;
+$("#tamper").onclick = async () => {
+  const t = await api("/api/run/tamper", {sid: B});
+  $("#chain").innerHTML = `Someone edited entry ${t.edited} to change "refuse" into "allow"… <span class="miss">TAMPERING DETECTED at entry ${t.chain_bad}</span>: every hash after it no longer matches.`;
+};
+reset();
+
+/* ---------- evidence ---------- */
+let evLoaded = false;
+function fillBrief(e){
+  $("#s1").textContent = pct(e.alone_tri[0] / e.alone_tri[1]);
+  $("#s1s").textContent = `${e.alone_tri[0]} of ${e.alone_tri[1]} servers (95% CI ${pct(e.alone_tri[2])}–${pct(e.alone_tri[3])})`;
+  $("#s2").textContent = pct(e.pair_tri);
+  $("#s2s").textContent = `all ${e.pairs} pairs of the same ${e.n} servers`;
+}
+function loadEvidence(){
+  if (evLoaded) return; evLoaded = true;
+  api("/api/evidence").then(e => {
+    fillBrief(e);
+    $("#evLede").innerHTML = `We read the tool lists of <b>${e.n} real public MCP servers</b> (${e.tools} tools), the official reference servers plus popular ones, from their public source code. Nothing was installed or run. Then we vetted them with Clearance.`;
+    $("#bars").innerHTML = e.powers.map(p => `<div class="brow" data-tip="${p.cls}: ${p.k} of ${p.n} servers (${pct(p.k/p.n)}); 95% interval ${pct(p.lo)}–${pct(p.hi)}">
+      <span class="name">${p.cls}</span>
+      <div class="track"><div class="fill" style="width:${p.k/p.n*100}%"></div><div class="ci" style="left:${p.lo*100}%;width:${(p.hi-p.lo)*100}%"></div></div>
+      <span class="val"><b>${pct(p.k/p.n)}</b> (${pct(p.lo)}–${pct(p.hi)})</span></div>`).join("");
+    $("#e1").textContent = pct(e.alone_tri[0]/e.alone_tri[1]); $("#e1s").textContent = `${e.alone_tri[0]} of ${e.alone_tri[1]} · CI ${pct(e.alone_tri[2])}–${pct(e.alone_tri[3])}`;
+    $("#e2").textContent = pct(e.alone_inj[0]/e.alone_inj[1]); $("#e2s").textContent = `${e.alone_inj[0]} of ${e.alone_inj[1]} · CI ${pct(e.alone_inj[2])}–${pct(e.alone_inj[3])}`;
+    $("#e3").textContent = pct(e.pair_tri); $("#e3s").textContent = `of ${e.pairs} pairs`;
+    $("#e4").textContent = pct(e.pair_new_tri);
+    const ok = e.answer_key.filter(r => r.ok).length;
+    $("#akScore").innerHTML = `<b>${ok} of ${e.answer_key.length}</b> agent set-ups classified as a security reviewer would. No safe agent was over-flagged. We keep our one miss in the list on purpose.`;
+    $("#akRows").innerHTML = e.answer_key.map(r => `<tr><td class="mono">${esc(r.case)}</td><td><span class="stamp ${lvlClass(r.expect)}" style="font-size:11px;padding:2px 6px;border-width:2px;transform:none">${esc(r.expect)}</span></td>
+      <td><span class="stamp ${lvlClass(r.got)}" style="font-size:11px;padding:2px 6px;border-width:2px;transform:none">${esc(r.got)}</span></td>
+      <td>${r.ok ? '<span class="ok">✓</span>' : '<span class="miss">✗ known miss</span>'}</td><td style="color:var(--muted)">${esc(r.why)}</td></tr>`).join("");
+  });
+}
+api("/api/evidence").then(fillBrief);
+</script>
+</body>
+</html>

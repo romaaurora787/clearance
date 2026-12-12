@@ -10,6 +10,8 @@ In the Cold War, nobody got access without positive vetting, and nobody crossed 
 Standard-library Python 3.9+, no dependencies, runs offline, and never executes or sends anything.
 
 ## Try it
+**Demo website for judges (no Claude needed):** `python3 -m clearance serve`, then open http://127.0.0.1:8765. It has four tabs: the threat, vetting (pick a sample or paste any config), Checkpoint Charlie (the attack run side by side, with and without Clearance, and an Allow/Refuse sign-off) and evidence. It runs only on this laptop.
+
 ```sh
 python3 -m clearance vet demo/agent_risky demo/agent_fixed demo/agent_langchain demo/agent_openai_payments --html report.html
 python3 -m unittest discover tests          # answer key + checkpoint tests

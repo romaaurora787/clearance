@@ -1,7 +1,7 @@
 # Clearance: 3-minute pitch
 *Two speakers. A = Akshita (problem, evidence, limits). K = Kanishk, or Akshita if he's busy (live demo). Rehearse with `pitch/timer.html`.*
 
-**Before you start:** open two terminal tabs in `~/SPYHACKS/clearance` and `report.html` in a browser. Run `rm -f demo_ledger.jsonl`.
+**Before you start:** run `python3 -m clearance serve` and open http://127.0.0.1:8765 full-screen. The Control Room website covers the whole demo without Claude: tab 1 for the hook, tab 3 for the attack (press *Play to the end*, then click Allow when the dialog appears), tab 2 for the vetting, tab 4 for the evidence. Terminal fallback: open two terminal tabs in `~/SPYHACKS/clearance` and `report.html` in a browser. Run `rm -f demo_ledger.jsonl`.
 
 ---
 

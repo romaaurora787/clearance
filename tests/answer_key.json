@@ -9,12 +9,14 @@
         "INJECTABLE_EXEC",
         "SECRET_IN_CONFIG",
         "BROAD_FILESYSTEM"
-      ]
+      ],
+      "why": "web + whole disk + Gmail + terminal, and a token written in the config"
     },
     {
       "path": "demo/agent_fixed",
       "expect": "OFFICIAL",
-      "must_fire": []
+      "must_fire": [],
+      "why": "the same job with need-to-know: pinned web fetch and a read-only database, no way to send out"
     },
     {
       "path": "demo/agent_langchain",
@@ -22,14 +24,16 @@
       "must_fire": [
         "LETHAL_TRIFECTA",
         "INJECTABLE_EXEC"
-      ]
+      ],
+      "why": "reads web pages, holds an SMTP password, can email and run shell commands"
     },
     {
       "path": "demo/agent_openai_payments",
       "expect": "TOP SECRET",
       "must_fire": [
         "MONEY"
-      ]
+      ],
+      "why": "can refund payments to cards"
     },
     {
       "path": "demo/cases/safe_project_files",

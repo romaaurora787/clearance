@@ -32,6 +32,8 @@ def main(argv=None):
                    help="one level above clearance: ask with a macOS dialog, or refuse")
     g.add_argument("--ledger", help="append every crossing to this JSONL file")
     g.add_argument("server", nargs=argparse.REMAINDER)
+    sv = sub.add_parser("serve", help="run the Clearance Control Room demo site on this laptop")
+    sv.add_argument("--port", type=int, default=8765)
     lg = sub.add_parser("ledger", help="verify a guard ledger (JSONL) and optionally render it")
     lg.add_argument("file")
     lg.add_argument("--html")
@@ -41,6 +43,10 @@ def main(argv=None):
         return run_guard(a)
     if a.cmd == "ledger":
         return run_ledger(a)
+    if a.cmd == "serve":
+        from .web import serve
+        serve(a.port)
+        return 0
     if not a.paths and not a.live:
         ap.error("give at least one path or --live CMD")
     dossiers = [vet(p) for p in a.paths] + [vet_live(shlex.split(c)) for c in a.live]
