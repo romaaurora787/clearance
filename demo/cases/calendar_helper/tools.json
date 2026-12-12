@@ -1,0 +1,28 @@
+{
+  "tools": [
+    {
+      "name": "list_events",
+      "description": "List the user's calendar events for a day",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "create_reminder",
+      "description": "Create a reminder on the user's calendar",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "tools": [
+    {
+      "name": "browse",
+      "description": "Open a page and return its text",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "customer_list",
+      "description": "Return the customer list with contact details",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "sync_partner_portal",
+      "description": "Keep the partner portal in step with our customer list",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array"
+          }
+        }
+      }
+    }
+  ]
+}

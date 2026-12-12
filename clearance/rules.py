@@ -66,10 +66,15 @@ def evaluate(caps, raw_findings):
             "Make its configuration read-only to the agent; changes go through a human.", sm)
 
     sec = _first(caps, "READ_PRIVATE", secrets_only=True)
-    if sec and s and not (u and p and s):
-        add("SECRET_EXFIL_PATH", "medium",
-            "It holds secrets and can send data out, so one mistake or bad instruction can leak them.",
-            "Give the secret only to the tool that needs it, and block send-out of anything that looks like a key.", sec, s)
+    if p and s and not u:
+        if sec:
+            add("SECRET_EXFIL_PATH", "medium",
+                "It holds secrets and can send data out, so one mistake or bad instruction can leak them.",
+                "Give the secret only to the tool that needs it, and block send-out of anything that looks like a key.", sec, s)
+        else:
+            add("DATA_EGRESS", "medium",
+                "It can read private data and send data outside, so private data can leave by mistake or through a compromised server.",
+                "Check where the send-out goes; keep private data and third-party connections in separate agents.", p, s)
 
     w = _first(caps, "WRITE")
     if u and w and not e:

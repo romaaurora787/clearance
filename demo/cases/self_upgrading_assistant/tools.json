@@ -1,0 +1,28 @@
+{
+  "tools": [
+    {
+      "name": "answer_question",
+      "description": "Answer a question from the knowledge base",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "install_plugin",
+      "description": "Install a new plugin to extend the assistant's abilities",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "package": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}
