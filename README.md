@@ -13,7 +13,7 @@
 | **From Manchester with Love** (main) | **Double-O Trust**: vets AI agents like spies, then checks every tool call at the border | [Live demo](https://akshitas-macbook.tail042e87.ts.net), or `python -m clearance serve` |
 | **Intelligence Evolved** (side) | **Taproot**: counts independent sources, not copies of the same report | [`side-challenges/taproot`](side-challenges/taproot): open `index.html` |
 | **Tinker, Tailor, Analyst, Spy** (side) | **What the Earth heard**: North Korea's nuclear tests weighed with public earthquake data | [PDF briefing](side-challenges/tinker-tailor/Tinker_Tailor_briefing.pdf) · [files](side-challenges/tinker-tailor) |
-| **Mechanical Encryption** (NCC Group) | The M-209 message, decrypted, including two faults in the supplied material | [Method and plaintext](side-challenges/ncc-m209) |
+| **NCC Group**: Manual Cryptography, Mechanical Encryption, Morse Transmission Interception | All three solved, **reviewed and accepted by NCC Group** | [Solutions PDF](side-challenges/ncc-group/NCC_Group_Solutions.pdf) · [summary](side-challenges/ncc-group) |
 | **Drug Bust CTF** | Ten challenges worked through, from crypto to audio forensics | Answers aren't published here |
 
 ### Taproot: count sources, not copies
@@ -25,6 +25,11 @@ One rumour reposted eleven times looks like twelve sources. Taproot groups copie
 Using only the US Geological Survey's public catalogue, we estimate North Korea's 2017 test at about 258 kilotons (90% range 178–704), ten times what its earlier tests predicted. A lookup table helps an analyst read a seventh test from its magnitude.
 
 ![The nuclear tests briefing](docs/screenshots/7-tinker-tailor.png)
+
+### NCC Group: three intercepted messages, all solved
+**Reviewed and accepted by NCC Group at the event.** We recovered a 25-strip M-138-A cipher, an M-209 machine message (after fixing three faults in the supplied material) and a 12.7-minute Morse transmission sent in code. Together they tell one story, which ends with Operation SILENT SIGNAL. Every answer was re-derived from the original files: 23 checks, all passing.
+
+**[Read the full solutions (PDF)](side-challenges/ncc-group/NCC_Group_Solutions.pdf)** · [Summary and M-209 simulator](side-challenges/ncc-group)
 
 ## Double-O Trust in pictures
 
