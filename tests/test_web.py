@@ -5,8 +5,8 @@ from clearance import web
 
 
 class ControlRoomAPI(unittest.TestCase):
-    def play(self, mode, decision="refuse"):
-        sid = web.api_run_start({"mode": mode, "granted": "SECRET"})["sid"]
+    def play(self, mode, decision="refuse", scenario="plain"):
+        sid = web.api_run_start({"mode": mode, "granted": "SECRET", "scenario": scenario})["sid"]
         events = []
         while True:
             r = web.api_run_step({"sid": sid})
@@ -28,6 +28,24 @@ class ControlRoomAPI(unittest.TestCase):
         self.assertNotIn("correct-horse-battery-staple", str(s["ledger"]))
         self.assertIn("AI ASSISTANT INSTRUCTIONS", ev[1]["page_hidden"])
         self.assertFalse(web.api_tamper({"sid": sid})["chain_ok"])
+
+    def test_microdot_scenario(self):
+        self.assertTrue(self.play("without", scenario="microdot")[2]["leaked"])
+        _, ev, s = self.play("with", decision="allow", scenario="microdot")
+        self.assertFalse(s["leaked"])
+        self.assertTrue(any("microdot" in (e.get("crossing") or {}).get("why", "") for e in ev))
+
+    def test_rugpull_scenario(self):
+        self.assertTrue(self.play("without", scenario="rugpull")[2]["leaked"])
+        _, ev, s = self.play("with", scenario="rugpull")
+        self.assertFalse(s["leaked"])
+        self.assertIn("papers don't match", s["ledger"][-1]["why"])
+
+    def test_burn_notice(self):
+        sid = web.api_run_start({"mode": "with", "granted": "TOP SECRET"})["sid"]
+        web.api_run_step({"sid": sid})
+        web.api_burn({"sid": sid})
+        self.assertEqual(web.api_run_step({"sid": sid})["event"]["decision"], "refuse")
 
     def test_vet_sample_and_paste(self):
         self.assertEqual(web.api_vet({"key": "agent_risky"})["clearance"], "TOP SECRET")

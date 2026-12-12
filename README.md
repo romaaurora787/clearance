@@ -13,6 +13,11 @@ In the Cold War, nobody got access without positive vetting, and nobody crossed 
 
 Standard-library Python 3.9+, no dependencies, runs offline, and never executes or sends anything.
 
+### Three extra defences (added at SpyHack)
+- **Microdot (smuggling).** A secret the agent has read is refused even when it's sneaked out base64-encoded, hex-encoded, reversed or split up with spaces and dashes. The log records *how* it was hidden, never the secret itself.
+- **Forged papers (rug pull).** The checkpoint pins a fingerprint of every tool's description when it first sees the tool list. If a server later rewrites a tool's description (a known MCP "tool poisoning" trick) or adds a tool from nowhere, calls to it are refused until it's vetted again. Today this is trust-on-first-use: pinning from the vetting dossier itself is next.
+- **Burn notice.** Revoke an agent's clearance instantly: every later crossing is refused and logged. On the website it's a button; with the MCP proxy it's `clearance guard --burn-file PATH`, and `touch PATH` stops a runaway agent.
+
 ## Try it
 **Live demo:** https://akshitas-macbook.tail042e87.ts.net (served from our laptop during judging).
 

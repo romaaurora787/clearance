@@ -34,7 +34,7 @@ We ran it inside Claude Desktop today. Zero secrets leaked. Try it yourself at t
 "This isn't a mock-up. This afternoon we ran it inside Claude Desktop with a real Claude agent: the dialog popped up, and when the agent tried to leak just the database password, with no key pattern to spot, the checkpoint still stopped it, because it remembered what the agent had read. `clearance guard` is an MCP proxy. One line in Claude Desktop or Cursor config puts it in front of any real server today: no dependencies, fully offline. A risky call pops up a Checkpoint Charlie dialog."
 
 **2:20–2:45 · A · Honest evidence**
-"We measure ourselves: 13 labelled agents, 12 correct. We kept the one we get wrong: a tool called 'sync partner portal' that quietly sends customer data out. Keywords can't read intent, so vetting is a first pass and the checkpoint is the safety net."
+"And it's not one trick. Switch the attack: base64-encode the secret and the *microdot* check still catches it. Let the email tool rewrite its own description after vetting and the *forged papers* check refuses it. One click on *burn notice* and the agent is grounded. We measure ourselves: 13 labelled agents, 12 correct. We kept the one we get wrong: a tool called 'sync partner portal' that quietly sends customer data out. Keywords can't read intent, so vetting is a first pass and the checkpoint is the safety net."
 
 **2:45–3:00 · A · Close**
 "Next: learn risk from behaviour, not words; track individual pieces of tainted data; organisation-wide policy. **Double-O Trust: vet your agents like spies, and check their papers at the border.**"

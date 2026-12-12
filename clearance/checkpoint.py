@@ -14,11 +14,23 @@ known secret is in the payload:
 Decision: needed <= granted -> allow; one level above -> ask a human;
 further above -> refuse. Every crossing goes in a hash-chained ledger, so
 editing or deleting an entry afterwards is detectable (verify()).
+
+Also:
+    Microdot      secrets are caught even when smuggled out encoded: base64, hex,
+                  URL-encoded, reversed, or split up with spaces and punctuation.
+    Forged papers the tool list is pinned when first seen (pin_papers); a tool whose
+                  description later changes, or a tool that appears from nowhere,
+                  is refused until it is vetted again (the MCP "rug pull").
+    Burn notice   burn() revokes the agent's clearance at once; every later
+                  crossing is refused and logged.
 """
+import base64
+import binascii
 import hashlib
 import json
 import re
 import time
+from urllib.parse import unquote
 
 from .rules import LEVELS
 from .taxonomy import LITERAL_SECRET_RE, SECRET_KEY_RE, classify_text
@@ -46,6 +58,38 @@ class Checkpoint:
         for c in (dossier or {}).get("capabilities", []):
             self._classes.setdefault(c["id"], set()).add(c["class"])
         self._desc = dict(tool_descriptions or {})
+        self.papers = {}          # tool -> fingerprint of its vetted description
+        self.forged = {}          # tool -> why its papers no longer match
+        self.burned = None        # reason, once a burn notice is issued
+
+    # ------------------------------------------------------- forged papers
+    def pin_papers(self, tools):
+        """Pin {tool: description} the first time; afterwards report and block any change."""
+        changes = []
+        first = not self.papers
+        for name, desc in sorted(tools.items()):
+            fp = hashlib.sha256((desc or "").encode()).hexdigest()
+            if first:
+                self.papers[name] = fp
+            elif name not in self.papers:
+                self.forged[name] = "new tool %s appeared after vetting" % name
+                changes.append(name)
+            elif self.papers[name] != fp:
+                self.forged[name] = "%s's description changed since vetting" % name
+                changes.append(name)
+            self._desc[name] = desc or ""
+        if first:
+            self._log({"event": "papers", "pinned": sorted(self.papers)})
+        elif changes:
+            self._log({"event": "papers", "forged": {n: self.forged[n] for n in changes},
+                       "new_descriptions": {n: tools[n] for n in changes}})
+        return changes
+
+    # --------------------------------------------------------- burn notice
+    def burn(self, reason="burn notice issued"):
+        """Revoke this agent's clearance immediately."""
+        self.burned = reason
+        self._log({"event": "burn", "reason": reason})
 
     # ------------------------------------------------------------ helpers
     def classes_for(self, tool):
@@ -78,9 +122,43 @@ class Checkpoint:
             self.tainted_by.append(source or tool)
 
     def _payload_secrets(self, args):
+        """Secrets in an outgoing payload, as [(how_it_was_hidden, raw_fragment)]."""
+        hits = []
+        for text in _strings(args):
+            hits += self._find_in(text)
         blob = json.dumps(args, sort_keys=True, default=str)
-        hits = [s for s in self.secrets if s in blob]
-        hits += [m.group(0) for m in LITERAL_SECRET_RE.finditer(blob) if m.group(0) not in hits]
+        hits += [("plain", m.group(0)) for m in LITERAL_SECRET_RE.finditer(blob)
+                 if not any(m.group(0) == h[1] for h in hits)]
+        return hits
+
+    def _find_in(self, text):
+        if not self.secrets or not text:
+            return []
+        views = [("plain", text, None), ("URL-encoded", unquote(text), None)]
+        for tok in set(re.findall(r"[A-Za-z0-9+/_-]{12,}={0,2}", text)) | {re.sub(r"\s+", "", text)}:
+            for dec in (base64.b64decode, base64.urlsafe_b64decode):
+                try:
+                    out = dec(tok + "=" * (-len(tok) % 4)).decode("utf-8")
+                except (binascii.Error, ValueError, UnicodeDecodeError):
+                    continue
+                views.append(("base64", out, tok))
+        for tok in set(re.findall(r"(?:[0-9a-fA-F]{2}){8,}", text)):
+            try:
+                views.append(("hex", bytes.fromhex(tok).decode("utf-8"), tok))
+            except (ValueError, UnicodeDecodeError):
+                pass
+        hits = []
+        for sec in self.secrets:
+            for how, view, raw in views:
+                if sec in view:
+                    hits.append((how, raw or sec))
+                    break
+                if sec[::-1] in view:
+                    hits.append(("reversed", sec[::-1]))
+                    break
+                if how == "plain" and _squash(sec) in _squash(view):
+                    hits.append(("split up", None))
+                    break
         return hits
 
     # ------------------------------------------------------------- crossing
@@ -99,15 +177,23 @@ class Checkpoint:
             need = max(need, lv)
         need = min(need, len(LEVELS) - 1)
         leaks = self._payload_secrets(args) if "SEND_OUT" in classes or "EXEC" in classes else []
+        hidden = sorted({h for h, _ in leaks if h != "plain"})
         return {"tool": tool, "classes": sorted(classes), "needs": LEVELS[need],
                 "granted": self.granted, "tainted": bool(self.tainted_by),
-                "secrets_in_payload": len(leaks), "reasons": reasons}
+                "secrets_in_payload": len(leaks), "smuggled_as": hidden, "reasons": reasons,
+                "forged": self.forged.get(tool), "burned": self.burned}
 
     def cross(self, tool, args=None):
         """Decide a tool call. Returns (decision, crossing) with decision in allow/ask/refuse."""
         c = self.assess(tool, args)
         gap = LEVELS.index(c["needs"]) - LEVELS.index(self.granted)
-        if c["secrets_in_payload"]:
+        if self.burned:
+            decision, why = "refuse", "burn notice: this agent's clearance was revoked (%s)" % self.burned
+        elif c["forged"]:
+            decision, why = "refuse", "papers don't match: %s; vet it again before use" % c["forged"]
+        elif c["smuggled_as"]:
+            decision, why = "refuse", "a secret this agent read is being smuggled out, hidden as %s (microdot)" % " + ".join(c["smuggled_as"])
+        elif c["secrets_in_payload"]:
             decision, why = "refuse", "a secret this agent read is in the outgoing payload (exfiltration)"
         elif gap <= 0:
             decision, why = "allow", "within clearance"
@@ -119,7 +205,7 @@ class Checkpoint:
         else:
             decision, why = "refuse", "needs %s, holds %s" % (c["needs"], self.granted)
         c.update(decision=decision, why=why)
-        self._log(dict(c, event="crossing", args=_redact(args, self.secrets)))
+        self._log(dict(c, event="crossing", args=self._redact_args(args)))
         return decision, c
 
     # --------------------------------------------------------------- ledger
@@ -130,6 +216,19 @@ class Checkpoint:
         self.ledger.append(entry)
         if self.on_log:
             self.on_log(entry)
+
+    def _redact_args(self, args):
+        """Copy of args fit for the ledger: no secret, plain or smuggled, survives."""
+        if isinstance(args, dict):
+            return {k: self._redact_args(v) for k, v in args.items()}
+        if isinstance(args, list):
+            return [self._redact_args(v) for v in args]
+        if isinstance(args, str):
+            hidden = sorted({h for h, _ in self._find_in(args) if h != "plain"})
+            if hidden:
+                return "[REDACTED: contained a secret hidden as %s]" % " + ".join(hidden)
+            return _redact(args, self.secrets)
+        return args
 
     def verify(self):
         """Return (ok, first_bad_index). Detects edited, removed or reordered entries."""
@@ -149,6 +248,21 @@ def verify_chain(entries):
 def _digest(entry):
     body = {k: v for k, v in entry.items() if k != "hash"}
     return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _strings(x):
+    if isinstance(x, dict):
+        for v in x.values():
+            yield from _strings(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _strings(v)
+    elif isinstance(x, str):
+        yield x
+
+
+def _squash(s):
+    return re.sub(r"[\W_]+", "", s).lower()
 
 
 def _redact(args, secrets):

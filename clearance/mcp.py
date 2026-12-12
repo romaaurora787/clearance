@@ -92,7 +92,7 @@ def live_capabilities(cmd, label=None):
 
 
 # ------------------------------------------------------------------- guard
-def guard(cmd, checkpoint, log=sys.stderr, client_in=None, client_out=None):
+def guard(cmd, checkpoint, log=sys.stderr, client_in=None, client_out=None, burn_file=None):
     """Run `cmd` as a child MCP server and relay JSON-RPC between it and our own
     stdin/stdout, sending every tools/call through `checkpoint` first."""
     client_in = client_in or sys.stdin.buffer
@@ -100,6 +100,7 @@ def guard(cmd, checkpoint, log=sys.stderr, client_in=None, client_out=None):
     srv = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=sys.stderr)
     out_lock = threading.Lock()
     pending = {}  # request id -> ("tools/list", None) or ("tools/call", tool name, args)
+    settled = threading.Condition()  # a crossing is judged only after earlier answers are in
 
     def to_client(msg):
         with out_lock:
@@ -120,14 +121,20 @@ def guard(cmd, checkpoint, log=sys.stderr, client_in=None, client_out=None):
             except ValueError:
                 continue
             rid = msg.get("id")
-            if rid in pending and "result" in msg:
-                kind = pending.pop(rid)
+            kind = None
+            if rid in pending and ("result" in msg or "error" in msg):
+                kind = pending.pop(rid) if "result" in msg else (pending.pop(rid) and None)
+            if kind:
                 if kind[0] == "tools/list":
-                    for t in msg["result"].get("tools", []):
-                        checkpoint._desc[t.get("name", "")] = t.get("description", "")
+                    changed = checkpoint.pin_papers({t.get("name", ""): t.get("description", "")
+                                                     for t in msg["result"].get("tools", [])})
+                    if changed:
+                        note("FORGED PAPERS: %s changed since vetting; calls to them will be refused" % ", ".join(changed))
                 elif kind[0] == "tools/call":
                     text = " ".join(c.get("text", "") for c in msg["result"].get("content", []) if isinstance(c, dict))
                     checkpoint.observe(kind[1], text, source=str((kind[2] or {}).get("url") or kind[1]))
+            with settled:
+                settled.notify_all()
             to_client(msg)
 
     t = threading.Thread(target=server_to_client, daemon=True)
@@ -147,6 +154,11 @@ def guard(cmd, checkpoint, log=sys.stderr, client_in=None, client_out=None):
         elif method == "tools/call" and rid is not None:
             p = msg.get("params") or {}
             tool, args = p.get("name", ""), p.get("arguments") or {}
+            with settled:
+                settled.wait_for(lambda: not pending, timeout=30)
+            if burn_file and not checkpoint.burned and os.path.exists(burn_file):
+                checkpoint.burn("burn file %s appeared" % burn_file)
+                note("BURN NOTICE: clearance revoked; every further crossing is refused")
             decision, c = checkpoint.cross(tool, args)
             note("%-18s needs %-10s holds %-10s -> %s (%s)" % (tool, c["needs"], c["granted"], decision.upper(), c["why"]))
             if decision != "allow":

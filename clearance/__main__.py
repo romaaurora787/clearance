@@ -31,6 +31,7 @@ def main(argv=None):
     g.add_argument("--ask", choices=["dialog", "refuse"], default="dialog",
                    help="one level above clearance: ask with a macOS dialog, or refuse")
     g.add_argument("--ledger", help="append every crossing to this JSONL file")
+    g.add_argument("--burn-file", help="burn notice: if this file ever exists, revoke the agent's clearance (e.g. touch it to stop a runaway agent)")
     g.add_argument("server", nargs=argparse.REMAINDER)
     sv = sub.add_parser("serve", help="run the Double-O Trust Control Room demo site on this laptop")
     sv.add_argument("--port", type=int, default=8765)
@@ -116,7 +117,7 @@ def run_guard(a):
             with open(a.ledger, "a") as fh:
                 fh.write(json.dumps(entry) + "\n")
         cp.on_log = persist
-    return guard(server, cp)
+    return guard(server, cp, burn_file=a.burn_file)
 
 
 if __name__ == "__main__":

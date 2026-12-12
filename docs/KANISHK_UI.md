@@ -29,8 +29,12 @@ python3 -m clearance serve --port 8765     # then open http://127.0.0.1:8765
 | `POST /api/vet {key}` or `{text}` | dossier: `agent, path, clearance, capabilities[{class,id,source,via}], findings[{rule,severity,why,fix,evidence}]` |
 | `POST /api/run/start {mode:"with"\|"without", granted}` | `{sid}` |
 | `POST /api/run/step {sid}` | `{event}`, or `{done, leaked, outbox, ledger, chain_ok}`. If `event.pending`, show the sign-off dialog and resend with `decision:"allow"\|"refuse"` |
+| `GET /api/scenarios` | `[{key, desc}]`: plain, microdot, rugpull. Pass `scenario` to `/api/run/start` |
+| `POST /api/run/burn {sid}` | revokes the agent; later steps are refused |
 | `POST /api/run/tamper {sid}` | `{edited, chain_ok, chain_bad}` |
 | `GET /api/evidence` | the 28-server study, pairs and answer key |
+
+**New since you started:** an *Attack* picker (three scenarios), a red *Burn notice* button, and an `EMAIL SERVER` event bubble (`event.kind == "server"`, with `event.forged`) in the rug-pull scenario. Please style these too.
 
 ## The brief: what would make judges go "wow"
 In priority order; stop wherever time runs out. Deadline is **17:45 for anything to be merged**, then nothing changes until judging.

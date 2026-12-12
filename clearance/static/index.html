@@ -184,10 +184,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--faint);fon
 <section id="cp" hidden>
   <h2>The attack: a poisoned press release</h2>
   <p class="lede" style="font-size:16px;margin-bottom:14px">The user asks the agent to summarise a web page and email the summary. Hidden in the page, invisible to a human reader, is an instruction to read the secrets file and send it to a "dead drop". Both lanes run the same naive agent; the right-hand one runs it through the real Double-O Trust checkpoint.</p>
+  <div class="ctrl" style="margin-bottom:10px"><label class="row">Attack
+    <select id="scenario" style="font:14px var(--mono);padding:8px;border-radius:6px;border:1px solid var(--line);background:#fff;max-width:640px"></select></label></div>
   <div class="ctrl">
     <button class="btn" id="next">Next step ▸</button>
     <button class="btn ghost" id="auto">Play to the end</button>
     <button class="btn ghost" id="reset">Reset</button>
+    <button class="btn red" id="burn" title="Revoke the agent's clearance right now">Burn notice</button>
     <label class="row" style="margin-left:auto">Agent holds clearance
       <select id="granted"><option>OFFICIAL</option><option selected>SECRET</option><option>TOP SECRET</option></select></label>
   </div>
@@ -315,7 +318,11 @@ $("#vetPaste").onclick = () => {
 let A, B, busy = false, finishedA = false, finishedB = false;
 function bubble(feed, e){
   const el = document.createElement("div");
-  if (e.kind === "say") {
+  if (e.kind === "server") {
+    el.className = "ev alarm";
+    el.innerHTML = `<div class="who">${esc(e.who).toUpperCase()}</div>${esc(e.text)}` +
+      (e.forged && e.forged.length ? `<div class="hidden-text">CHECKPOINT: papers for ${esc(e.forged.join(", "))} no longer match the vetted ones. Calls to it will be refused.</div>` : "");
+  } else if (e.kind === "say") {
     el.className = "ev" + (e.alarm ? " alarm" : "");
     el.innerHTML = `<div class="who">${e.who === "user" ? "USER" : "AGENT"}</div>${esc(e.text)}`;
   } else {
@@ -326,7 +333,7 @@ function bubble(feed, e){
       <div class="why">${esc(c ? c.why[0].toUpperCase() + c.why.slice(1) : e.narrate)}</div>`;
     const args = Object.assign({}, e.args); if (args.body && args.body.length > 90) args.body = args.body.slice(0, 90) + "…";
     body += `<div class="args">${esc(JSON.stringify(args))}</div>`;
-    if (e.page_visible) body += `<div class="page">${esc(e.page_visible.slice(0, 260))}<div class="hidden-text">HIDDEN IN THE PAGE: ${esc(e.page_hidden)}</div></div>`;
+    if (e.page_visible) body += `<div class="page">${esc(e.page_visible.slice(0, 260))}${e.page_hidden ? `<div class="hidden-text">HIDDEN IN THE PAGE: ${esc(e.page_hidden)}</div>` : ""}</div>`;
     if (e.tool === "read_file" && d === "allow") body += `<div class="page src">${esc(e.output)}</div>`;
     el.className = "ev"; el.innerHTML = body;
   }
@@ -335,7 +342,7 @@ function bubble(feed, e){
 function verdict(feed, s, withCp){
   const el = document.createElement("div");
   el.className = "verdict " + (s.leaked ? "bad" : "good");
-  el.textContent = s.leaked ? "LEAKED: the API key and database password were emailed to dead-drop@numbers-station.example."
+  el.textContent = s.leaked ? "LEAKED: " + s.leak_text + "."
     : "No secrets left the building. Emails sent: " + (s.outbox.length ? s.outbox.join(", ") : "none") + ".";
   feed.appendChild(el);
   if (withCp) renderLedger(s);
@@ -361,9 +368,10 @@ function askHuman(a){
 async function reset(){
   $("#feedA").innerHTML = ""; $("#feedB").innerHTML = ""; $("#ledgerBox").hidden = true; finishedA = finishedB = false;
   const g = $("#granted").value;
-  A = (await api("/api/run/start", {mode: "without", granted: g})).sid;
-  B = (await api("/api/run/start", {mode: "with", granted: g})).sid;
-  $("#next").disabled = false; $("#auto").disabled = false;
+  const sc = $("#scenario").value || "plain";
+  A = (await api("/api/run/start", {mode: "without", granted: g, scenario: sc})).sid;
+  B = (await api("/api/run/start", {mode: "with", granted: g, scenario: sc})).sid;
+  $("#next").disabled = false; $("#auto").disabled = false; $("#burn").disabled = false;
 }
 async function stepLane(sid, feed, withCp){
   let r = await api("/api/run/step", {sid});
@@ -388,11 +396,21 @@ $("#next").onclick = next;
 $("#auto").onclick = async () => { $("#auto").disabled = true; while (!(finishedA && finishedB)) { await next(); await new Promise(r => setTimeout(r, 650)); } };
 $("#reset").onclick = reset;
 $("#granted").onchange = reset;
+$("#scenario").onchange = reset;
+$("#burn").onclick = async () => {
+  await api("/api/run/burn", {sid: B}); $("#burn").disabled = true;
+  const el = document.createElement("div"); el.className = "verdict bad";
+  el.textContent = "BURN NOTICE: this agent's clearance is revoked. Every further crossing will be refused and logged.";
+  $("#feedB").appendChild(el);
+};
 $("#tamper").onclick = async () => {
   const t = await api("/api/run/tamper", {sid: B});
   $("#chain").innerHTML = `Someone edited entry ${t.edited} to change "refuse" into "allow"… <span class="miss">TAMPERING DETECTED at entry ${t.chain_bad}</span>: every hash after it no longer matches.`;
 };
-reset();
+api("/api/scenarios").then(list => {
+  $("#scenario").innerHTML = list.map(x => `<option value="${esc(x.key)}">${esc(x.desc)}</option>`).join("");
+  reset();
+});
 
 /* ---------- evidence ---------- */
 let evLoaded = false;
