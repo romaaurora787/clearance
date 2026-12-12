@@ -23,6 +23,15 @@ Standard-library Python 3.9+, no dependencies, runs offline, and never executes 
 - **Cambridge pair checker.** Pick any two of the 28 real servers and see whether installing them together creates the lethal trifecta; one button finds a pair that's harmless alone but lethal together (14 of the 378 pairs).
 - **Downloadable personnel file and README badge** for any vetted agent.
 
+
+### For real deployments (also built at SpyHack)
+- **Day pass.** Clearances can expire: `clearance guard --valid-for 1h`. After that every call is refused until a human grants a new pass.
+- **Works with any Python agent framework.** `from clearance.plugin import Border` and put `@border.tool` on the functions you hand to LangChain, the OpenAI Agents SDK, CrewAI or your own loop. A refused call raises `Refused` with the reason, which the framework passes back to the model.
+- **Organisation policy file** (`examples/policy.json`): the highest clearance any agent may hold, findings that block deployment (e.g. the lethal trifecta), powers that always need a human, the spending limit and the default day pass. `clearance vet --policy` fails the build; `clearance guard --policy --agent NAME` caps the agent at run time.
+- **Signed dossiers.** `clearance vet --json vetted.json --sign-key office.key` signs the vetting result (HMAC-SHA256); `clearance verify` and `clearance guard --papers vetted.json --key office.key` refuse a dossier that has been edited, so nobody can quietly upgrade their own agent.
+- **CI gate** (`examples/github-action.yml`): vets every pull request that changes an agent's set-up against the policy and attaches the personnel files.
+- **Claude second opinion that can only raise a rating** (`clearance vet --second-opinion`): Claude reads each tool's description and says which powers it really has; anything found is added, nothing is removed, so a description written to fool the model can't talk the rating down. It fixes our known keyword miss in testing with a stand-in model; it needs the `anthropic` package and credentials, and wasn't run against the live API at the event.
+
 ## Try it
 **Live demo:** https://akshitas-macbook.tail042e87.ts.net (served from our laptop during judging).
 

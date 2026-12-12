@@ -27,6 +27,9 @@ def main(argv=None):
     v.add_argument("--html")
     v.add_argument("--fail-above", choices=LEVELS)
     v.add_argument("--policy", help="organisation policy JSON: exit 1 if any agent breaks it")
+    v.add_argument("--second-opinion", action="store_true",
+                   help="also ask Claude which powers each tool really has (can only raise a rating; needs `anthropic` + credentials)")
+    v.add_argument("--sign-key", help="sign each dossier in --json with this key file (HMAC-SHA256)")
     g = sub.add_parser("guard", help="run an MCP server behind Checkpoint Charlie: clearance guard [opts] -- CMD ...")
     g.add_argument("--granted", choices=LEVELS, default="OFFICIAL", help="clearance the agent holds")
     g.add_argument("--ask", choices=["dialog", "refuse"], default="dialog",
@@ -38,9 +41,13 @@ def main(argv=None):
     g.add_argument("--valid-for", help="day pass: the clearance expires after this long, e.g. 30m, 1h, 8h")
     g.add_argument("--policy", help="organisation policy JSON (caps --granted; sets spend limit, day pass, always-ask)")
     g.add_argument("--agent", help="this agent's name in the policy file")
+    g.add_argument("--key", help="with --papers: refuse to start unless the dossier's signature checks out")
     g.add_argument("server", nargs=argparse.REMAINDER)
     sv = sub.add_parser("serve", help="run the Double-O Trust Control Room demo site on this laptop")
     sv.add_argument("--port", type=int, default=8765)
+    vf = sub.add_parser("verify", help="check a signed dossier (from vet --json --sign-key)")
+    vf.add_argument("dossier")
+    vf.add_argument("--key", required=True)
     lg = sub.add_parser("ledger", help="verify a guard ledger (JSONL) and optionally render it")
     lg.add_argument("file")
     lg.add_argument("--html")
@@ -50,6 +57,18 @@ def main(argv=None):
         return run_guard(a)
     if a.cmd == "ledger":
         return run_ledger(a)
+    if a.cmd == "verify":
+        from .signing import verify
+        with open(a.dossier) as fh:
+            ds = json.load(fh)
+        with open(a.key) as fh:
+            key = fh.read()
+        ok = True
+        for d in (ds if isinstance(ds, list) else [ds]):
+            good = verify(d, key)
+            ok &= good
+            print("%-28s %s  %s" % (d.get("agent"), d.get("clearance"), "SIGNATURE VALID" if good else "SIGNATURE INVALID: do not trust this dossier"))
+        return 0 if ok else 1
     if a.cmd == "serve":
         from .web import serve
         serve(a.port)
@@ -57,6 +76,15 @@ def main(argv=None):
     if not a.paths and not a.live:
         ap.error("give at least one path or --live CMD")
     dossiers = [vet(p) for p in a.paths] + [vet_live(shlex.split(c)) for c in a.live]
+    if a.second_opinion:
+        from .second_opinion import ask_claude, raise_only, tool_texts
+        dossiers = [raise_only(d, ask_claude(tool_texts(p))) for d, p in zip(dossiers, a.paths)] + dossiers[len(a.paths):]
+        for d in dossiers:
+            so = d.get("second_opinion") or {}
+            if so.get("unavailable"):
+                print("second opinion unavailable for %s: pip install anthropic, then `ant auth login` or set ANTHROPIC_API_KEY" % d["agent"])
+            elif so.get("added"):
+                print("second opinion raised %s: %s -> %s" % (d["agent"], so["was"], d["clearance"]))
     tty = sys.stdout.isatty()
     for d in dossiers:
         lvl = d["clearance"]
@@ -64,6 +92,11 @@ def main(argv=None):
         print("%-28s needs %s  (%d capabilities, %d findings)" % (d["agent"], tag, len(d["capabilities"]), len(d["findings"])))
         for f in d["findings"]:
             print("    [%s] %s: %s" % (f["severity"].upper(), f["rule"], f["why"]))
+    if a.sign_key:
+        from .signing import sign
+        with open(a.sign_key) as fh:
+            key = fh.read()
+        dossiers = [sign(d, key) for d in dossiers]
     if a.json:
         with open(a.json, "w") as fh:
             json.dump(dossiers if len(dossiers) > 1 else dossiers[0], fh, indent=2)
@@ -140,6 +173,12 @@ def run_guard(a):
             dossier = json.load(fh)
         if isinstance(dossier, list):
             dossier = dossier[0]
+        if a.key:
+            from .signing import verify
+            with open(a.key) as fh:
+                if not verify(dossier, fh.read()):
+                    print("clearance guard: the vetting dossier's signature is invalid; refusing to start", file=sys.stderr)
+                    return 3
     opts = {"granted": a.granted, "spend_limit": a.spend_limit, "valid_for": parse_duration(a.valid_for)}
     if a.policy:
         from .policy import checkpoint_options, load_policy

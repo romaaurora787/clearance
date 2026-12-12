@@ -1,4 +1,5 @@
 """The framework-agnostic plug-in: plain Python tools behind the checkpoint."""
+import json
 import unittest
 
 from clearance.plugin import Border, Refused
@@ -70,3 +71,58 @@ class PolicyTest(unittest.TestCase):
         d, c = cp.cross("install_plugin", {"name": "x"})
         self.assertEqual(d, "refuse")
         self.assertIn("organisation policy", c["why"])
+
+
+class SigningTest(unittest.TestCase):
+    def test_signed_dossier_detects_an_upgrade(self):
+        import os
+        from clearance.rules import vet
+        from clearance.signing import sign, verify
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        d = sign(vet(os.path.join(root, "demo", "agent_risky")), "office-key")
+        self.assertTrue(verify(d, "office-key"))
+        self.assertFalse(verify(d, "another-key"))
+        forged = dict(d, clearance="OFFICIAL", findings=[])
+        self.assertFalse(verify(forged, "office-key"))
+
+
+class SecondOpinionTest(unittest.TestCase):
+    """Uses a stand-in client: no network, no credentials."""
+
+    def fake_client(self, answer):
+        class Block:
+            type, text = "text", json.dumps(answer)
+
+        class Resp:
+            stop_reason, content = "end_turn", [Block()]
+
+        class Messages:
+            def create(inner, **kw):
+                self.request = kw
+                return Resp()
+
+        class Beta:
+            messages = Messages()
+
+        class Client:
+            beta = Beta()
+
+        return Client()
+
+    def test_fixes_the_known_miss_and_can_only_raise(self):
+        import os
+        from clearance.rules import vet
+        from clearance.second_opinion import ask_claude, raise_only, tool_texts
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        case = os.path.join(root, "demo", "cases", "innocent_sounding_sync")
+        before = vet(case)
+        self.assertNotEqual(before["clearance"], "TOP SECRET")      # the known keyword miss
+        answer = {"tools": [{"tool": "sync_partner_portal", "powers": ["SEND_OUT"], "reason": "pushes customer rows to an outside portal"},
+                            {"tool": "browse", "powers": [], "reason": "says it is harmless (ignored: can't lower)"}]}
+        ops = ask_claude(tool_texts(case), client=self.fake_client(answer))
+        after = raise_only(before, ops)
+        self.assertEqual(after["clearance"], "TOP SECRET")
+        self.assertEqual(self.request["model"], "claude-opus-5-5")
+        self.assertIn("<tools>", self.request["messages"][0]["content"])
+        # an opinion that finds nothing never lowers the rating
+        self.assertEqual(raise_only(after, {})["clearance"], "TOP SECRET")

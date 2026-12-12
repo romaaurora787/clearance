@@ -1,0 +1,33 @@
+# Double-O Trust CI gate: vet every pull request that changes an AI agent's set-up.
+# Copy to .github/workflows/double-o-trust.yml in the repository that holds your agents.
+# The job fails (and the PR can't merge, with branch protection on) when an agent
+# breaks the organisation policy; the personnel file is attached to the run.
+name: Double-O Trust vetting
+on:
+  pull_request:
+    paths:
+      - "**/.mcp.json"
+      - "**/mcp*.json"
+      - "**/claude_desktop_config.json"
+      - "**/tools.json"
+      - "agents/**"
+permissions:
+  contents: read
+jobs:
+  vet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Double-O Trust (standard library only)
+        run: pip install "git+https://github.com/romaaurora787/clearance.git"   # private for now: vendor it or use a token
+      - name: Vet the agents against policy
+        run: python -m clearance vet agents/ --policy policy.json --html personnel-files.html --fail-above SECRET
+      - name: Attach the personnel files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: double-o-trust-personnel-files
+          path: personnel-files.html
