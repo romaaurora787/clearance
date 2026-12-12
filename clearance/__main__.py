@@ -123,10 +123,10 @@ def main(argv=None):
             key = fh.read()
         dossiers = [sign(d, key) for d in dossiers]
     if a.json:
-        with open(a.json, "w") as fh:
+        with open(a.json, "w", encoding="utf-8") as fh:
             json.dump(dossiers if len(dossiers) > 1 else dossiers[0], fh, indent=2)
     if a.html:
-        with open(a.html, "w") as fh:
+        with open(a.html, "w", encoding="utf-8") as fh:
             fh.write(render_html(dossiers))
         print("report: " + a.html)
     if a.policy:
@@ -170,7 +170,7 @@ def run_ledger(a):
     refused = sum(e.get("decision") == "refuse" for e in entries)
     print("%d entries, %d refused; hash chain %s" % (len(entries), refused, "intact" if ok else "BROKEN at entry %d" % bad))
     if a.html:
-        with open(a.html, "w") as fh:
+        with open(a.html, "w", encoding="utf-8") as fh:
             fh.write(render_ledger(entries, ok, bad))
         print("report: " + a.html)
     return 0 if ok else 1
