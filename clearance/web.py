@@ -498,6 +498,15 @@ def api_evidence(_):
         "pair_bad": sum(tri(cls[a] | cls[b]) or inj(cls[a] | cls[b]) for a, b in pairs) / len(pairs),
         "servers": [{"name": x, "tools": len(data[x]["tools"]), "classes": sorted(cls[x])} for x in names],
     })
+    rs = os.path.join(ROOT, "evidence", "random_study", "summary.json")
+    if os.path.exists(rs):
+        with open(rs) as fh:
+            r = json.load(fh)
+        m = max(1, r["with_tools"])
+        r["tri_ci"] = list(w.wilson(r["trifecta_alone"], m))
+        r["inj_ci"] = list(w.wilson(r["exec_injectable"], m))
+        r["powers"] = [{"cls": c, "k": k, "n": m, "lo": w.wilson(k, m)[0], "hi": w.wilson(k, m)[1]} for c, k in r["power_counts"].items()]
+        EVIDENCE["random"] = r
     # answer key, scored live
     with open(os.path.join(ROOT, "tests", "answer_key.json")) as fh:
         key = json.load(fh)
