@@ -38,6 +38,9 @@ def main(argv=None):
     g.add_argument("--burn-file", help="burn notice: if this file ever exists, revoke the agent's clearance (e.g. touch it to stop a runaway agent)")
     g.add_argument("--papers", help="vetting JSON from `clearance vet --live CMD --json FILE`: pins every tool's papers from vetting")
     g.add_argument("--spend-limit", type=float, help="MONEY calls above this many pounds always need a human")
+    g.add_argument("--approval-key", help="sign every human decision with this key file, so approvals can't be forged in the log")
+    g.add_argument("--approver", default="human", help="name recorded with each signed approval")
+    g.add_argument("--max-calls", type=int, help="one-task pass: the clearance covers this many tool calls, then a human must renew it")
     g.add_argument("--valid-for", help="day pass: the clearance expires after this long, e.g. 30m, 1h, 8h")
     g.add_argument("--policy", help="organisation policy JSON (caps --granted; sets spend limit, day pass, always-ask)")
     g.add_argument("--agent", help="this agent's name in the policy file")
@@ -179,10 +182,14 @@ def run_guard(a):
                 if not verify(dossier, fh.read()):
                     print("clearance guard: the vetting dossier's signature is invalid; refusing to start", file=sys.stderr)
                     return 3
-    opts = {"granted": a.granted, "spend_limit": a.spend_limit, "valid_for": parse_duration(a.valid_for)}
+    opts = {"granted": a.granted, "spend_limit": a.spend_limit, "valid_for": parse_duration(a.valid_for),
+            "max_crossings": a.max_calls}
     if a.policy:
         from .policy import checkpoint_options, load_policy
         opts = checkpoint_options(load_policy(a.policy), a.agent, a.granted)
+    if a.approval_key:
+        with open(a.approval_key) as fh:
+            opts.update(approval_key=fh.read().strip(), approver_name=a.approver)
     cp = Checkpoint(approver=dialog_approver if a.ask == "dialog" else None, dossier=dossier, **opts)
     if a.ledger:
         def persist(entry):

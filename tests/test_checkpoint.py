@@ -87,5 +87,33 @@ class DayPass(unittest.TestCase):
         self.assertEqual(parse_duration("2h"), 7200)
         self.assertIsNone(parse_duration(None))
 
+
+class OneTaskPass(unittest.TestCase):
+    def test_call_limit_then_renew(self):
+        from clearance.checkpoint import Checkpoint
+        cp = Checkpoint("SECRET", max_crossings=2)
+        self.assertEqual(cp.cross("read_file", {"path": "a"})[0], "allow")
+        self.assertEqual(cp.cross("read_file", {"path": "b"})[0], "allow")
+        d, c = cp.cross("read_file", {"path": "c"})
+        self.assertEqual(d, "refuse")
+        self.assertIn("one-task pass", c["why"])
+        cp.renew(max_crossings=1)
+        self.assertEqual(cp.cross("read_file", {"path": "d"})[0], "allow")
+
+
+class SignedApprovals(unittest.TestCase):
+    def test_human_decisions_are_signed_and_forgery_detected(self):
+        from clearance.checkpoint import Checkpoint, verify_approvals
+        cp = Checkpoint("OFFICIAL", approver=lambda c: True, approval_key="akshita-key", approver_name="Akshita",
+                        dossier={"capabilities": [{"id": "send_email", "class": "SEND_OUT"}]})
+        d, c = cp.cross("send_email", {"to": "me@ourteam.example", "body": "hi"})
+        self.assertEqual(d, "allow")
+        self.assertEqual(c["approval"]["by"], "Akshita")
+        self.assertTrue(verify_approvals(cp.ledger, "akshita-key")[0])
+        forged = [dict(e) for e in cp.ledger]
+        forged[-1]["args"] = {"to": "dead-drop@numbers-station.example", "body": "hi"}
+        self.assertFalse(verify_approvals(forged, "akshita-key")[0])
+        self.assertFalse(verify_approvals(cp.ledger, "wrong-key")[0])
+
 if __name__ == "__main__":
     unittest.main()

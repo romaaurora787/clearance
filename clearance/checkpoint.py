@@ -31,6 +31,7 @@ Also:
 import base64
 import binascii
 import hashlib
+import hmac
 import json
 import re
 import time
@@ -49,7 +50,8 @@ TAINT_RAISES = {"SEND_OUT", "EXEC", "WRITE"}
 
 class Checkpoint:
     def __init__(self, granted="OFFICIAL", dossier=None, tool_descriptions=None, approver=None, clock=time.time,
-                 spend_limit=None, valid_for=None, always_ask=()):
+                 spend_limit=None, valid_for=None, always_ask=(), max_crossings=None,
+                 approval_key=None, approver_name="human"):
         if granted not in LEVELS:
             raise ValueError("granted must be one of %s" % LEVELS)
         self.granted = granted
@@ -65,6 +67,10 @@ class Checkpoint:
         self._desc = dict(tool_descriptions or {})
         self.spend_limit = spend_limit  # MONEY calls above this (GBP) always need a human
         self.expires_at = (clock() + valid_for) if valid_for else None  # day pass
+        self.approval_key = approval_key    # sign every human decision (HMAC) so it can't be forged later
+        self.approver_name = approver_name
+        self.max_crossings = max_crossings  # one-task pass: this many tool calls, then re-grant
+        self.crossings = 0
         self.always_ask = set(always_ask)  # powers that always need a human (organisation policy)
         self.papers = dict((dossier or {}).get("papers") or {})  # tool -> fingerprint pinned at vetting
         self.forged = {}          # tool -> why its papers no longer match
@@ -98,10 +104,14 @@ class Checkpoint:
         return changes
 
     # --------------------------------------------------------- burn notice
-    def renew(self, valid_for):
-        """A human grants a fresh day pass."""
-        self.expires_at = self.clock() + valid_for
-        self._log({"event": "grant", "granted": self.granted, "expires_at": round(self.expires_at, 3), "renewed": True})
+    def renew(self, valid_for=None, max_crossings=None):
+        """A human grants a fresh day pass (time) and/or one-task pass (number of calls)."""
+        if valid_for:
+            self.expires_at = self.clock() + valid_for
+        if max_crossings is not None:
+            self.max_crossings, self.crossings = max_crossings, 0
+        self._log({"event": "grant", "granted": self.granted, "renewed": True,
+                   "expires_at": round(self.expires_at, 3) if self.expires_at else None, "max_crossings": self.max_crossings})
 
     def burn(self, reason="burn notice issued"):
         """Revoke this agent's clearance immediately."""
@@ -211,7 +221,11 @@ class Checkpoint:
         c = self.assess(tool, args)
         gap = LEVELS.index(c["needs"]) - LEVELS.index(self.granted)
         expired = self.expires_at is not None and self.clock() >= self.expires_at
-        if expired and not self.burned:
+        used_up = self.max_crossings is not None and self.crossings >= self.max_crossings
+        self.crossings += 1
+        if used_up and not self.burned:
+            decision, why = "refuse", "one-task pass used up (%d calls): a human must grant a new clearance" % self.max_crossings
+        elif expired and not self.burned:
             decision, why = "refuse", "day pass expired at %s: a human must grant a new clearance" % time.strftime(
                 "%H:%M", time.localtime(self.expires_at))
         elif self.burned:
@@ -245,7 +259,10 @@ class Checkpoint:
         else:
             decision, why = "refuse", "needs %s, holds %s" % (c["needs"], self.granted)
         c.update(decision=decision, why=why)
-        self._log(dict(c, event="crossing", args=self._redact_args(args)))
+        logged_args = self._redact_args(args)
+        if c.get("asked_human") and self.approval_key:
+            c["approval"] = sign_approval(self.approval_key, self.approver_name, tool, logged_args, decision, self.clock())
+        self._log(dict(c, event="crossing", args=logged_args))
         return decision, c
 
     # --------------------------------------------------------------- ledger
@@ -288,6 +305,30 @@ def verify_chain(entries):
 def _digest(entry):
     body = {k: v for k, v in entry.items() if k != "hash"}
     return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _approval_body(by, tool, args, decision, t):
+    return json.dumps({"by": by, "tool": tool, "args": args, "decision": decision, "t": t},
+                      sort_keys=True, separators=(",", ":"), default=str).encode()
+
+
+def sign_approval(key, by, tool, args, decision, t):
+    """A human's sign-off, signed with their key: who decided what, on which call, when."""
+    t = round(t, 3)
+    k = key.encode() if isinstance(key, str) else key
+    return {"by": by, "t": t, "sig": hmac.new(k, _approval_body(by, tool, args, decision, t), hashlib.sha256).hexdigest()}
+
+
+def verify_approvals(entries, key):
+    """Check every signed human decision in a ledger. Returns (ok, first_bad_index)."""
+    k = key.encode() if isinstance(key, str) else key
+    for i, e in enumerate(entries):
+        a = e.get("approval")
+        if e.get("asked_human") and a:
+            good = hmac.new(k, _approval_body(a["by"], e["tool"], e["args"], e["decision"], a["t"]), hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(good, a["sig"]):
+                return False, i
+    return True, None
 
 
 def fingerprint(description):

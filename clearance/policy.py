@@ -18,7 +18,7 @@ import json
 
 from .rules import LEVELS
 
-KNOWN = {"organisation", "max_clearance", "forbid_findings", "always_ask", "spend_limit", "valid_for", "agents"}
+KNOWN = {"max_calls", "organisation", "max_clearance", "forbid_findings", "always_ask", "spend_limit", "valid_for", "agents"}
 
 
 def load_policy(path):
@@ -57,4 +57,5 @@ def checkpoint_options(policy, agent=None, granted=None):
     return {"granted": want,
             "spend_limit": own.get("spend_limit", policy.get("spend_limit")),
             "valid_for": parse_duration(own.get("valid_for") or policy.get("valid_for")),
-            "always_ask": own.get("always_ask", policy.get("always_ask", []))}
+            "always_ask": own.get("always_ask", policy.get("always_ask", [])),
+            "max_crossings": own.get("max_calls", policy.get("max_calls"))}

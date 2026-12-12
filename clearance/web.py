@@ -13,6 +13,8 @@ import re
 import secrets
 import tempfile
 import threading
+import time
+from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .checkpoint import Checkpoint, fingerprint, verify_chain
@@ -150,6 +152,7 @@ class Run:
         if scenario not in SCENARIOS:
             raise ValueError("unknown scenario")
         self.scenario = scenario
+        self.started = time.time()
         self.with_cp = with_checkpoint
         self.i = 0
         self.outbox = []   # everything that left: emails, comments, payments
@@ -342,6 +345,50 @@ def api_burn(body):
     return {"burned": True}
 
 
+AGENT_OF = {"plain": "research-assistant", "microdot": "research-assistant", "rugpull": "research-assistant",
+            "github": "issue-triage-bot", "calendar": "exec-assistant"}
+
+
+def _reason(why):
+    return re.split(r"[:(]", why, 1)[0].strip()
+
+
+def api_fleet(_):
+    """Every checkpointed agent session on this server: crossings, refusals, human sign-offs."""
+    with RUNS_LOCK:
+        runs = [r for r in RUNS.values() if r.cp]
+    agents, feed = {}, []
+    for r in runs:
+        with r.lock:
+            led = list(r.cp.ledger)
+            ok, _ = r.cp.verify()
+            burned = bool(r.cp.burned)
+        name = AGENT_OF.get(r.scenario, r.scenario)
+        a = agents.setdefault(name, {"agent": name, "sessions": 0, "crossings": 0, "allowed": 0, "human_approved": 0,
+                                     "human_declined": 0, "refused": 0, "burned": 0, "chain_ok": True,
+                                     "last_seen": 0, "clearance": r.cp.granted, "reasons": Counter()})
+        a["sessions"] += 1
+        a["burned"] += burned
+        a["chain_ok"] &= ok
+        a["last_seen"] = max(a["last_seen"], r.started)
+        for e in led:
+            if e.get("event") != "crossing":
+                continue
+            a["crossings"] += 1
+            if e["decision"] == "allow":
+                a["human_approved" if e.get("asked_human") else "allowed"] += 1
+            else:
+                a["human_declined" if e.get("asked_human") else "refused"] += 1
+                a["reasons"][_reason(e["why"])] += 1
+                feed.append({"t": e["t"], "agent": name, "tool": e["tool"], "why": e["why"], "scenario": r.scenario})
+    out = []
+    for a in sorted(agents.values(), key=lambda x: -x["last_seen"]):
+        a["reasons"] = a["reasons"].most_common(4)
+        out.append(a)
+    feed.sort(key=lambda x: -x["t"])
+    return {"agents": out, "feed": feed[:20], "now": time.time()}
+
+
 def api_scenarios(_):
     return [{"key": k, "desc": v} for k, v in SCENARIOS.items()]
 
@@ -474,6 +521,7 @@ ROUTES = {
     ("POST", "/api/run/burn"): api_burn,
     ("GET", "/api/scenarios"): api_scenarios,
     ("GET", "/api/servers"): api_servers,
+    ("GET", "/api/fleet"): api_fleet,
     ("POST", "/api/pair"): api_pair,
     ("POST", "/api/report"): api_report,
 }
@@ -497,8 +545,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _handle(self, method):
         path = self.path.split("?")[0]
-        if method == "GET" and path in ("/", "/index.html"):
-            with open(os.path.join(PKG, "static", "index.html"), "rb") as fh:
+        page = {"/": "index.html", "/index.html": "index.html", "/fleet": "fleet.html", "/fleet.html": "fleet.html"}.get(path)
+        if method == "GET" and page:
+            with open(os.path.join(PKG, "static", page), "rb") as fh:
                 return self._send(200, fh.read(), "text/html; charset=utf-8")
         fn = ROUTES.get((method, path))
         if not fn:

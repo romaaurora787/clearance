@@ -71,6 +71,14 @@ class ControlRoomAPI(unittest.TestCase):
         self.assertIn("OFFICIAL", r["badge"])
         self.assertIn("<!DOCTYPE html>", r["html"])
 
+    def test_fleet_counts_refusals(self):
+        self.play("with", scenario="github")
+        f = web.api_fleet({})
+        bot = next(a for a in f["agents"] if a["agent"] == "issue-triage-bot")
+        self.assertGreaterEqual(bot["refused"], 1)
+        self.assertTrue(bot["chain_ok"])
+        self.assertTrue(any(x["agent"] == "issue-triage-bot" for x in f["feed"]))
+
     def test_vet_sample_and_paste(self):
         self.assertEqual(web.api_vet({"key": "agent_risky"})["clearance"], "TOP SECRET")
         d = web.api_vet({"text": '{"mcpServers": {"web": {"command": "uvx", "args": ["mcp-server-fetch==1.0"]}}}'})
