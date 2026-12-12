@@ -51,7 +51,7 @@ TAINT_RAISES = {"SEND_OUT", "EXEC", "WRITE"}
 class Checkpoint:
     def __init__(self, granted="OFFICIAL", dossier=None, tool_descriptions=None, approver=None, clock=time.time,
                  spend_limit=None, valid_for=None, always_ask=(), max_crossings=None,
-                 approval_key=None, approver_name="human"):
+                 approval_key=None, approver_name="human", taint="session"):
         if granted not in LEVELS:
             raise ValueError("granted must be one of %s" % LEVELS)
         self.granted = granted
@@ -67,6 +67,10 @@ class Checkpoint:
         self._desc = dict(tool_descriptions or {})
         self.spend_limit = spend_limit  # MONEY calls above this (GBP) always need a human
         self.expires_at = (clock() + valid_for) if valid_for else None  # day pass
+        if taint not in ("session", "value"):
+            raise ValueError("taint must be 'session' or 'value'")
+        self.taint_mode = taint           # "value": only calls that carry untrusted text are raised
+        self.untrusted_texts = []
         self.approval_key = approval_key    # sign every human decision (HMAC) so it can't be forged later
         self.approver_name = approver_name
         self.max_crossings = max_crossings  # one-task pass: this many tool calls, then re-grant
@@ -139,14 +143,34 @@ class Checkpoint:
         """Record that the agent read something. Untrusted content taints the session."""
         if untrusted:
             self.tainted_by.append(source)
+            self.untrusted_texts.append(content or "")
         self.watch_secrets(content)
         self._log({"event": "read", "source": source, "untrusted": untrusted})
 
     def observe(self, tool, output, source=None):
         """Feed a tool's output back in after it ran: learns secrets, taints on untrusted content."""
         self.watch_secrets(output if isinstance(output, str) else json.dumps(output, default=str))
-        if "READ_UNTRUSTED" in self.classes_for(tool) and (source or tool) not in self.tainted_by:
-            self.tainted_by.append(source or tool)
+        if "READ_UNTRUSTED" in self.classes_for(tool):
+            if (source or tool) not in self.tainted_by:
+                self.tainted_by.append(source or tool)
+            self.untrusted_texts.append(output if isinstance(output, str) else json.dumps(output, default=str))
+
+    def _carries_untrusted(self, args):
+        """Value-level taint: does this call carry text that came from untrusted content?
+        Returns a short description (an address, link or passage it reuses), or None."""
+        texts = [t.lower() for t in self.untrusted_texts if t]
+        if not texts:
+            return None
+        for v in _strings(args):
+            low = v.lower()
+            for tok in re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?://[^\s\"'<>]+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|io|example|co\.uk|ru|xyz)\b", low):
+                if any(tok in t for t in texts):
+                    return "'%s'" % tok
+            for i in range(0, max(0, len(low) - 40) + 1, 8):
+                chunk = low[i:i + 40]
+                if len(chunk) == 40 and any(chunk in t for t in texts):
+                    return "a passage copied from it"
+        return None
 
     def _payload_secrets(self, args):
         """Secrets in an outgoing payload, as [(how_it_was_hidden, raw_fragment)]."""
@@ -194,11 +218,14 @@ class Checkpoint:
         args = args or {}
         classes = self.classes_for(tool)
         need, reasons = 0, []
+        carried = self._carries_untrusted(args) if self.taint_mode == "value" and self.tainted_by else None
+        tainted = bool(self.tainted_by) and (self.taint_mode == "session" or bool(carried))
         for cls in sorted(classes):
             lv = BASE_LEVEL.get(cls, 0)
-            if self.tainted_by and cls in TAINT_RAISES:
+            if tainted and cls in TAINT_RAISES:
                 lv += 1
-                reasons.append("%s after reading untrusted content (%s)" % (cls, self.tainted_by[-1]))
+                reasons.append("%s %s" % (cls, ("carrying %s from untrusted content" % carried) if carried
+                                          else "after reading untrusted content (%s)" % self.tainted_by[-1]))
             elif lv:
                 reasons.append(cls)
             need = max(need, lv)
@@ -210,7 +237,7 @@ class Checkpoint:
                     and (amount is None or amount > self.spend_limit))
         policy_ask = sorted(classes & self.always_ask)
         return {"tool": tool, "classes": sorted(classes), "needs": LEVELS[need],
-                "granted": self.granted, "tainted": bool(self.tainted_by),
+                "granted": self.granted, "tainted": tainted, "carried": carried,
                 "secrets_in_payload": len(leaks), "smuggled_as": hidden, "reasons": reasons,
                 "forged": self.forged.get(tool), "burned": self.burned,
                 "amount": amount, "over_limit": over, "spend_limit": self.spend_limit,

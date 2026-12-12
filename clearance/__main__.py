@@ -40,6 +40,8 @@ def main(argv=None):
     g.add_argument("--spend-limit", type=float, help="MONEY calls above this many pounds always need a human")
     g.add_argument("--approval-key", help="sign every human decision with this key file, so approvals can't be forged in the log")
     g.add_argument("--approver", default="human", help="name recorded with each signed approval")
+    g.add_argument("--taint", choices=["session", "value"], default="session",
+                   help="session: everything after untrusted content is raised (safest); value: only calls carrying untrusted text (fewer prompts)")
     g.add_argument("--max-calls", type=int, help="one-task pass: the clearance covers this many tool calls, then a human must renew it")
     g.add_argument("--valid-for", help="day pass: the clearance expires after this long, e.g. 30m, 1h, 8h")
     g.add_argument("--policy", help="organisation policy JSON (caps --granted; sets spend limit, day pass, always-ask)")
@@ -184,6 +186,7 @@ def run_guard(a):
                     return 3
     opts = {"granted": a.granted, "spend_limit": a.spend_limit, "valid_for": parse_duration(a.valid_for),
             "max_crossings": a.max_calls}
+    opts["taint"] = a.taint
     if a.policy:
         from .policy import checkpoint_options, load_policy
         opts = checkpoint_options(load_policy(a.policy), a.agent, a.granted)
