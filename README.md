@@ -2,14 +2,48 @@
 
 *Licence to act? Earn it, every time.* Positive vetting before an AI agent is deployed, and a border checkpoint while it runs.
 
-> The code package and command are still called `clearance` (the vetting engine), e.g. `python3 -m clearance serve`.
+**[Live demo](https://akshitas-macbook.tail042e87.ts.net)** (runs on our laptop during judging) · [Evidence](evidence/RESULTS.md) · [Use it in Claude Desktop](docs/CLAUDE_DESKTOP.md)
 
-*SpyHack 2026 · From Manchester with Love (main track) · NCSC research problem book, AI in cyber security chapter: Q5 "secure AI systems throughout their lifecycle", Q6 "secure AI ecosystems", and the chapter's human–machine teaming theme.*
+![The same attack with and without the checkpoint: LEAKED on the left, DENIED AT THE BORDER on the right](docs/screenshots/3-checkpoint.png)
+
+## Our SpyHack 2026 entries
+
+| Challenge | Our entry | Open it |
+|---|---|---|
+| **From Manchester with Love** (main) | **Double-O Trust**: vets AI agents like spies, then checks every tool call at the border | [Live demo](https://akshitas-macbook.tail042e87.ts.net), or `python -m clearance serve` |
+| **Intelligence Evolved** (side) | **Taproot**: counts independent sources, not copies of the same report | [`side-challenges/taproot`](side-challenges/taproot): open `index.html` |
+| **Tinker, Tailor, Analyst, Spy** (side) | **What the Earth heard**: North Korea's nuclear tests weighed with public earthquake data | [PDF briefing](side-challenges/tinker-tailor/Tinker_Tailor_briefing.pdf) · [files](side-challenges/tinker-tailor) |
+| **Mechanical Encryption** (NCC Group) | The M-209 message, decrypted, including two faults in the supplied material | [Method and plaintext](side-challenges/ncc-m209) |
+| **Drug Bust CTF** | Ten challenges worked through, from crypto to audio forensics | Answers aren't published here |
+
+### Taproot: count sources, not copies
+One rumour reposted eleven times looks like twelve sources. Taproot groups copies into independent origins and shows two verdicts side by side. In the example below, counting all 12 reports says **Likely**; counting the 5 real origins says **Highly unlikely**. It runs offline in a browser, with no AI and no server.
+
+![Taproot](docs/screenshots/6-taproot.png)
+
+### What the Earth heard
+Using only the US Geological Survey's public catalogue, we estimate North Korea's 2017 test at about 258 kilotons (90% range 178–704), ten times what its earlier tests predicted. A lookup table helps an analyst read a seventh test from its magnitude.
+
+![The nuclear tests briefing](docs/screenshots/7-tinker-tailor.png)
+
+## Double-O Trust in pictures
+
+| The threat | Vetting an agent |
+|---|---|
+| ![One hidden sentence on a press release](docs/screenshots/1-threat.png) | ![An agent rated TOP SECRET, with its powers and findings](docs/screenshots/2-vetting.png) |
+| **28 real servers, every pair** | **The fleet dashboard** |
+| ![A matrix of all 378 server pairs](docs/screenshots/4-evidence.png) | ![Agents, calls, refusals and log status](docs/screenshots/5-fleet.png) |
+
+## How it works
+
+> The code package and command are called `clearance` (the vetting engine), e.g. `python -m clearance serve`.
+
+*From Manchester with Love · NCSC research problem book, AI in cyber security chapter: Q5 "secure AI systems throughout their lifecycle", Q6 "secure AI ecosystems", and the chapter's human–machine teaming theme.*
 
 In the Cold War, nobody got access without positive vetting, and nobody crossed Checkpoint Charlie without papers. Double-O Trust applies both to AI agents:
 
 1. **Vetting (built):** reads an agent's set-up (MCP configs, tool definitions, Python agent code, dependencies), lists every power it holds, flags dangerous **combinations**, and states the security clearance the agent would need: **OFFICIAL / SECRET / TOP SECRET** (UK Government Security Classifications). Each finding comes with a plain-English reason, a need-to-know fix, and the file and line as evidence.
-2. **Checkpoint Charlie (built):** sits between the agent and its tools at runtime. Each tool call is a border crossing: allowed within clearance, sent to a human one level above, refused beyond that. Reading untrusted content taints the session and raises the bar for send-out, exec and write. A secret the agent has read can never leave in an outgoing payload. Every crossing goes into a hash-chained, secret-redacted ledger that detects tampering.
+2. **Checkpoint Charlie (built):** sits between the agent and its tools at runtime. Each tool call is a border crossing: allowed within clearance, sent to a human one level above, refused beyond that. Reading untrusted content taints the session and raises the bar for send-out, exec and write. Emails, posts and commands carrying a secret the agent has read are refused. Every crossing goes into a hash-chained, secret-redacted ledger that detects tampering.
 
 Standard-library Python 3.9+, no dependencies, runs offline, and never executes or sends anything.
 
@@ -40,16 +74,16 @@ Standard-library Python 3.9+, no dependencies, runs offline, and never executes 
 ## Try it
 **Live demo:** https://akshitas-macbook.tail042e87.ts.net (served from our laptop during judging).
 
-**Demo website (no Claude needed):** `python3 -m clearance serve`, then open http://127.0.0.1:8765. It has four tabs: the threat, vetting (pick a sample or paste any config), Checkpoint Charlie (the attack run side by side, with and without Double-O Trust, and an Allow/Refuse sign-off) and evidence. It runs only on this laptop.
+**Demo website (no Claude needed):** `python -m clearance serve`, then open http://127.0.0.1:8765. It has four tabs: the threat, vetting (pick a sample or paste any config), Checkpoint Charlie (the attack run side by side, with and without Double-O Trust, and an Allow/Refuse sign-off) and evidence. It runs only on this laptop.
 
 ```sh
-python3 -m clearance vet demo/agent_risky demo/agent_fixed demo/agent_langchain demo/agent_openai_payments --html report.html
-python3 -m unittest discover tests          # answer key + checkpoint tests
-python3 demo/run_demo.py --no-checkpoint    # a poisoned page makes the agent leak .env
-python3 demo/run_demo.py --approve --tamper # same agent, stopped at the checkpoint; ledger catches an edit
-python3 -m clearance vet path/to/agent --fail-above SECRET   # CI mode: exit 1 if over policy
-python3 -m clearance vet --live "python3 demo/mcp_demo_server.py"   # vet a RUNNING MCP server from its real tools/list
-python3 -m clearance ledger demo_ledger.jsonl --html ledger.html    # verify + render a checkpoint ledger
+python -m clearance vet demo/agent_risky demo/agent_fixed demo/agent_langchain demo/agent_openai_payments --html report.html
+python -m unittest discover tests          # answer key + checkpoint tests
+python demo/run_demo.py --no-checkpoint    # a poisoned page makes the agent leak .env
+python demo/run_demo.py --approve --tamper # same agent, stopped at the checkpoint; ledger catches an edit
+python -m clearance vet path/to/agent --fail-above SECRET   # CI mode: exit 1 if over policy
+python -m clearance vet --live "python demo/mcp_demo_server.py"   # vet a RUNNING MCP server from its real tools/list
+python -m clearance ledger demo_ledger.jsonl --html ledger.html    # verify + render a checkpoint ledger
 ```
 
 ## Use it with a real agent today
@@ -63,20 +97,20 @@ python3 -m clearance ledger demo_ledger.jsonl --html ledger.html    # verify + r
 (`clearance` must be importable: run from the repo folder or `pip install -e .`.) Refused calls come back to the agent as a normal tool error that explains why, so the agent can tell the user instead of crashing.
 
 ## Layout
-| File | What | Owner |
-|---|---|---|
-| `clearance/taxonomy.py` | Capability classes, keyword patterns, known MCP servers | Akshita (A1) |
-| `clearance/rules.py` | Combination rules → findings → clearance level | Akshita (A1, A2) |
-| `tests/answer_key.json` | Labelled agent set-ups; the test prints "x of y correctly classified" | Akshita (A3) |
-| `clearance/scanner.py` | Reads configs, tool lists, Python and dependencies into capabilities | Claude (B1) |
-| `clearance/report.py` | One-page "personnel file" HTML report | Claude (B6) |
-| `clearance/__main__.py` | CLI (`vet`, `--json`, `--html`, `--fail-above`) | Claude |
-| `clearance/checkpoint.py` | Runtime gate, taint tracking, secret watch, hash-chained ledger | Claude (B2–B4); Kanishk to extend (e.g. a real MCP proxy) |
-| `demo/run_demo.py` | Poisoned-page demo, with and without the checkpoint | Claude (B5) |
-| `clearance/mcp.py` | MCP stdio client (live vetting) and the `guard` proxy | Claude |
-| `demo/mcp_demo_server.py` | A real stdio MCP server for the end-to-end demo | Claude |
-| `scripts/world_on_trial.py` | Study of 28 real public MCP servers | Claude (A4 data); Akshita to check the stats |
-| `demo/` | Demo agents (fictional; the token in `agent_risky` is fake) | shared |
+| File | What |
+|---|---|
+| `clearance/taxonomy.py` | Capability classes, keyword patterns, known MCP servers |
+| `clearance/rules.py` | Combination rules → findings → clearance level |
+| `tests/answer_key.json` | Labelled agent set-ups; the test prints "x of y correctly classified" |
+| `clearance/scanner.py` | Reads configs, tool lists, Python and dependencies into capabilities |
+| `clearance/report.py` | One-page "personnel file" HTML report |
+| `clearance/__main__.py` | CLI (`vet`, `--json`, `--html`, `--fail-above`) |
+| `clearance/checkpoint.py` | Runtime gate, taint tracking, secret watch, hash-chained ledger |
+| `demo/run_demo.py` | Poisoned-page demo, with and without the checkpoint |
+| `clearance/mcp.py` | MCP stdio client (live vetting) and the `guard` proxy |
+| `demo/mcp_demo_server.py` | A real stdio MCP server for the end-to-end demo |
+| `scripts/world_on_trial.py` | Study of 28 real public MCP servers |
+| `demo/` | Demo agents (fictional; the token in `agent_risky` is fake) |
 
 ### Tested live in Claude Desktop (12 Dec 2026, 16:28–16:33)
 `clearance guard` was added to Claude Desktop's MCP config, in front of the demo server, and a real Claude agent used the tools. Results ([`evidence/claude_desktop_ledger.jsonl`](evidence/claude_desktop_ledger.jsonl)):
@@ -92,25 +126,7 @@ python3 -m clearance ledger demo_ledger.jsonl --html ledger.html    # verify + r
 - 4% of pairs create a trifecta neither server has alone: you only see it if you vet the whole agent, not each server.
 The sample isn't random and the classifier is keyword-based, so treat these as indicative.
 
-## Shared contract
-`vet(path)` returns, and `--json` writes:
-```json
-{"agent": "agent_risky", "path": "demo/agent_risky", "clearance": "TOP SECRET",
- "capabilities": [{"id": "terminal", "class": "EXEC", "source": ".mcp.json:16", "via": "known server 'desktop-commander'"}],
- "findings": [{"rule": "LETHAL_TRIFECTA", "severity": "high", "why": "...", "fix": "...", "evidence": "..."}],
- "files_read": [".mcp.json"]}
-```
-Classes: `READ_UNTRUSTED`, `READ_PRIVATE`, `EXEC`, `WRITE`, `SEND_OUT`, `MONEY`, `SELF_MODIFY`. Severity → level: low → OFFICIAL, medium → SECRET, high → TOP SECRET (the highest finding wins).
-
-**For the checkpoint (Kanishk):** reuse `clearance.taxonomy.classify_text(tool_name + " " + description)` to get a tool call's classes, and `rules.LEVELS` for ordering. Suggested API:
-```python
-cp = Checkpoint(dossier, approver=ask_human)          # dossier = vet(path)
-cp.note_read(source="https://...", untrusted=True)   # taints the session
-decision = cp.cross(tool="send_email", args={...})   # -> "allow" | "refuse" | "ask"
-cp.ledger                                            # hash-chained list of crossings
-```
-
-## Rules so far
+## Vetting rules
 | Rule | Severity | Fires when |
 |---|---|---|
 | LETHAL_TRIFECTA | high | READ_UNTRUSTED + READ_PRIVATE + SEND_OUT (after Simon Willison) |
@@ -125,7 +141,9 @@ cp.ledger                                            # hash-chained list of cros
 | UNPINNED_SERVER | low | `npx -y` / `uvx` package with no pinned version (supply chain, Q6) |
 
 ## Honest limits
-Keyword rules can't read intent: an innocently named tool can still be dangerous, and a scary word can be harmless. The vetting is a first pass, not a guarantee. The answer key is small and hand-labelled by us.
+- The checkpoint doesn't yet look for secrets inside a web address the agent opens. That's the next fix.
+- It only protects calls that go through it.
+- Keyword rules can't read intent: an innocently named tool can still be dangerous, and a scary word can be harmless. The vetting is a first pass, not a guarantee. The answer key is small and hand-labelled by us.
 
 ## Credits
-Ideas from our own earlier public projects (`deadline-check`, `trend-detective`, `boardroom-ai`, `leave-a-map`); all code here was written on 12 Dec 2026. "Lethal trifecta": Simon Willison. NCSC research problem book. UK Government Security Classifications. Built with help from Claude (AI assistant), acknowledged per SpyHack rule 5.
+Ideas from our own earlier public projects (`deadline-check`, `trend-detective`, `boardroom-ai`, `leave-a-map`); all Double-O Trust code was written on 12 Dec 2026. "Lethal trifecta": Simon Willison. NCSC research problem book. UK Government Security Classifications. Built with help from Claude (AI assistant), acknowledged per SpyHack rule 5.

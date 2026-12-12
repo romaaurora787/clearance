@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taproot: how many sources do you really have?</title>
+<style>
+  @font-face { font-family: 'Instrument Serif'; src: url(fonts/InstrumentSerif-400.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Instrument Serif'; font-style: italic; src: url(fonts/InstrumentSerif-400i.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Hanken Grotesk'; src: url(fonts/HankenGrotesk.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: 'JetBrains Mono'; src: url(fonts/JetBrainsMono.woff) format('woff'); font-display: swap; }
+
+  :root {
+    color-scheme: light;
+    --paper: #fff; --ink: #0b0b0a; --dim: #5d5d58; --rule: #0b0b0a; --faint: #d9d9d4; --wash: #f3f4f2;
+    --for: #2b5164; --against: #a86a12; --neutral: #7c7c77; --warn: #c2361b;
+    --serif: 'Instrument Serif', 'Times New Roman', serif;
+    --sans: 'Hanken Grotesk', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --gut: clamp(16px, 2.4vw, 32px);
+  }
+  * { box-sizing: border-box; }
+  html { scrollbar-color: var(--ink) var(--paper); scrollbar-width: thin; }
+  ::selection { background: var(--for); color: var(--paper); }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); caret-color: var(--for); }
+  :focus-visible { outline: 2px solid var(--for); outline-offset: 3px; }
+  .wrap { padding: 0 var(--gut); max-width: 1600px; margin: 0 auto; }
+  .mono { font-family: var(--mono); font-size: 12px; letter-spacing: .02em; }
+  .lab { font-family: var(--mono); font-size: 12px; color: var(--dim); margin: 0 0 10px; }
+
+  /* top bar */
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .bar b { font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .bar svg { width: 18px; height: 18px; }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0 var(--gut); padding: clamp(28px, 4vw, 56px) 0 36px; border-bottom: 1px solid var(--rule); }
+  .word { grid-column: 1 / span 7; font: 400 clamp(5.5rem, 21vw, 19rem)/.78 var(--serif); letter-spacing: -0.04em; margin: 0 0 0 -0.04em; white-space: nowrap; }
+  .word i { font-style: italic; }
+  .under { grid-column: 8 / -1; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding-top: 10px; }
+  .under p { margin: 0; font-size: clamp(18px, 1.6vw, 23px); line-height: 1.35; max-width: 30ch; }
+  .under p em { font-family: var(--serif); font-size: 1.25em; }
+  .cycle { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--faint); }
+  .cycle li { padding: 10px 8px 0 0; font-family: var(--mono); font-size: 12px; color: var(--dim); }
+  .cycle li span { display: block; width: 9px; height: 9px; border: 1px solid var(--ink); margin-bottom: 8px; }
+  .cycle li.on { color: var(--ink); }
+  .cycle li.on span { background: var(--for); border-color: var(--for); }
+
+  /* input */
+  .work { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gut); padding: 36px 0; border-bottom: 1px solid var(--rule); }
+  .fields { grid-column: 1 / span 8; }
+  .side { grid-column: 9 / -1; display: flex; flex-direction: column; gap: 22px; }
+  label.lab { display: block; }
+  input[type=text], textarea { width: 100%; background: var(--paper); color: var(--ink); border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; padding: 8px 0 10px; font: 400 clamp(22px, 2.2vw, 30px)/1.2 var(--serif); }
+  input[type=text]:focus, textarea:focus { outline: none; border-bottom-color: var(--for); box-shadow: 0 1px 0 var(--for); }
+  textarea { margin-top: 26px; border: 1px solid var(--ink); padding: 14px 16px; font: 13px/1.7 var(--mono); min-height: 260px; resize: vertical; background: var(--wash); }
+  textarea:focus { border-color: var(--for); box-shadow: inset 0 0 0 1px var(--for); }
+  .key { margin: 0; font: 12px/1.7 var(--mono); color: var(--dim); }
+  .key b { color: var(--ink); font-weight: 400; }
+  .actions { display: grid; gap: 8px; }
+  button { appearance: none; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 0; padding: 13px 16px; font: 500 15px/1 var(--sans); text-align: left; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
+  button svg { width: 16px; height: 16px; transition: transform .4s var(--ease); }
+  button:hover { background: var(--ink); color: var(--paper); }
+  button:hover svg { transform: translateX(4px); }
+  button.primary { background: var(--ink); color: var(--paper); padding: 18px 16px; font-size: 17px; }
+  button.primary:hover { background: var(--for); border-color: var(--for); }
+  button:active { transform: translateY(1px); }
+  #errors { color: var(--warn); white-space: pre-line; font: 12px/1.6 var(--mono); margin: 0; }
+  #errors:empty { display: none; }
+
+  /* verdicts */
+  #verdicts { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--rule); }
+  #verdicts:empty { display: none; }
+  .v { padding: 28px var(--gut) 30px 0; border-right: 1px solid var(--faint); min-width: 0; }
+  .v + .v { padding-left: var(--gut); }
+  .v:last-child { border-right: 0; }
+  .num { font: 400 clamp(5rem, 10vw, 9rem)/.85 var(--serif); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; display: flex; height: .85em; overflow: hidden; margin: 6px 0 14px; }
+  .num.src { font-size: clamp(2.6rem, 4.4vw, 4.4rem); height: auto; line-height: 1; overflow: visible; font-style: italic; overflow-wrap: anywhere; }
+  .digit { display: block; height: .85em; }
+  .digit > span { display: flex; flex-direction: column; transition: transform .9s var(--ease); }
+  .digit > span > i { font-style: normal; height: .85em; line-height: .85; }
+  .term { font: 400 clamp(26px, 2.6vw, 36px)/1.05 var(--serif); margin: 0 0 8px; }
+  .v.real .num, .v.real .term { color: var(--for); }
+  .v.real .term { font-style: italic; }
+  .note { margin: 0; color: var(--dim); font-size: 14px; }
+
+  /* tree + origins */
+  #out[hidden] { display: none; }
+  .sec { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gut); padding: 34px 0 10px; align-items: baseline; }
+  .sec h2 { grid-column: 1 / span 7; margin: 0; font: 400 clamp(30px, 3.4vw, 48px)/1 var(--serif); letter-spacing: -0.01em; }
+  .sec h2 i { font-style: italic; }
+  .sec p { grid-column: 8 / -1; margin: 0; color: var(--dim); font-size: 14px; }
+  .scroll { overflow-x: auto; }
+  svg#tree { display: block; width: 100%; min-width: 760px; height: auto; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  svg#tree text { fill: var(--ink); font: 13px var(--sans); }
+  svg#tree text.src { font-weight: 600; }
+  svg#tree text.t { fill: var(--dim); font: 12px var(--mono); }
+  svg#tree text.t.warn { fill: var(--warn); }
+  svg#tree .orow { cursor: default; }
+  svg#tree .orow.out { opacity: .32; }
+  svg#tree .rowbg { fill: transparent; }
+  svg#tree .orow.hot .rowbg { fill: var(--wash); }
+  li.hot { background: var(--wash); }
+  .legend { display: flex; gap: 22px; flex-wrap: wrap; margin: 12px 0 0; font: 12px var(--mono); color: var(--dim); }
+  .legend span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; background: currentColor; vertical-align: 0; }
+  .legend .f { color: var(--for); } .legend .a { color: var(--against); } .legend .n { color: var(--neutral); }
+  ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  li { border-bottom: 1px solid var(--faint); transition: opacity .4s var(--ease); }
+  li.out { opacity: .38; }
+  li label { display: grid; grid-template-columns: 28px 120px 1fr; gap: 0 var(--gut); padding: 18px 0; cursor: pointer; }
+  li label:hover { background: var(--wash); }
+  input[type=checkbox] { appearance: none; width: 18px; height: 18px; margin: 3px 0 0; border: 1px solid var(--ink); border-radius: 0; display: grid; place-content: center; cursor: pointer; }
+  input[type=checkbox]:checked { background: var(--for); border-color: var(--for); }
+  input[type=checkbox]:checked::after { content: ''; width: 8px; height: 4px; border: solid var(--paper); border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); }
+  .when { font: 12px/1.9 var(--mono); color: var(--dim); }
+  .src-name { font-weight: 600; margin-right: 8px; }
+  .tag { display: inline-block; font: 12px/1 var(--mono); border: 1px solid currentColor; padding: 4px 6px 3px; margin: 0 4px 4px 0; color: var(--dim); vertical-align: 2px; }
+  .tag.for { color: var(--for); } .tag.against { color: var(--against); } .tag.warn { color: var(--warn); }
+  .body { margin: 6px 0 0; max-width: 75ch; }
+  .meta { margin: 6px 0 0; color: var(--dim); font-size: 14px; max-width: 75ch; }
+
+  .method { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); margin-top: 14px; }
+  .method div { padding: 20px var(--gut) 8px 0; min-width: 0; }
+  .method div + div { padding-left: var(--gut); border-left: 1px solid var(--faint); }
+  .method h3 { margin: 0 0 10px; font: 400 24px/1.1 var(--serif); }
+  .method p, .method li { margin: 0 0 8px; font-size: 14px; line-height: 1.5; }
+  .method ul { margin: 0 0 8px; padding-left: 1.1em; }
+  .method li { border: 0; padding: 0; list-style: disc; background: none; }
+  .method code { font: 12.5px var(--mono); background: var(--wash); padding: 1px 4px; }
+  footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 22px 0 40px; margin-top: 56px; border-top: 1px solid var(--rule); color: var(--dim); }
+
+  /* first look: live result line, steps, question */
+  .live { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--faint); font-size: 16px; line-height: 1.45; max-width: 40ch; }
+  .live b { font-weight: 600; }
+  .live em { font-family: var(--serif); font-size: 1.2em; }
+  .live .for { color: var(--for); }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--rule); }
+  .steps > div { padding: 24px var(--gut) 26px 0; min-width: 0; }
+  .steps > div + div { padding-left: var(--gut); border-left: 1px solid var(--faint); }
+  .steps h2 { margin: 0 0 8px; font: 400 clamp(24px, 2.2vw, 30px)/1.1 var(--serif); }
+  .steps p { margin: 0 0 14px; color: var(--dim); font-size: 15px; max-width: 46ch; }
+  .steps p em { color: var(--for); font-style: normal; font-weight: 600; }
+  .pick { display: grid; gap: 8px; }
+  .jump { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font: 500 15px var(--sans); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  .jump svg { width: 14px; height: 14px; transition: transform .4s var(--ease); }
+  .jump:hover { color: var(--for); }
+  .jump:hover svg { transform: translateY(3px); }
+  .now { padding: 28px 0 4px; }
+  #now, #work { scroll-margin-top: 16px; }
+
+  /* add-a-report form */
+  .add { margin-top: 30px; border: 1px solid var(--ink); padding: 16px 18px 14px; }
+  .addgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px 18px; align-items: end; }
+  .addgrid label, .addgrid legend { font: 12px var(--mono); color: var(--dim); display: block; padding: 0; }
+  .add input, .add select { display: block; width: 100%; margin-top: 6px; font: 15px/1.3 var(--sans); color: var(--ink); background: var(--paper); border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; padding: 6px 0; }
+  .add input:focus, .add select:focus { outline: none; border-bottom-color: var(--for); box-shadow: 0 1px 0 var(--for); }
+  .c1 { grid-column: span 1; } .c2 { grid-column: span 2; } .c3, .h { grid-column: span 3; } .c5 { grid-column: span 5; } .c6 { grid-column: span 1; }
+  .add button.primary { padding: 12px 14px; font-size: 15px; }
+  .seg { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .seg div { display: flex; margin-top: 6px; }
+  .seg label { flex: 1; color: var(--ink); }
+  .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  .seg span { display: block; text-align: center; border: 1px solid var(--ink); padding: 7px 0 6px; font: 12px var(--mono); cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
+  .seg label + label span { border-left: 0; }
+  .seg input:checked + span { background: var(--ink); color: var(--paper); }
+  .seg input[value=for]:checked + span { background: var(--for); border-color: var(--for); }
+  .seg input[value=against]:checked + span { background: var(--against); border-color: var(--against); }
+  .seg input:focus-visible + span { outline: 2px solid var(--for); outline-offset: 2px; }
+  .status { margin: 12px 0 0; min-height: 1.6em; font: 12px/1.6 var(--mono); color: var(--for); }
+  .status.warn { color: var(--warn); }
+
+  /* reports: table or text */
+  .view { display: flex; align-items: center; gap: 14px; margin: 28px 0 10px; }
+  .view .lab { margin: 0; }
+  .switch { display: flex; }
+  .switch button { padding: 6px 12px; font: 12px var(--mono); }
+  .switch button + button { border-left: 0; }
+  .switch button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+  .view .count { margin-left: auto; color: var(--dim); }
+  #drop { position: relative; }
+  #drop.over { outline: 2px dashed var(--for); outline-offset: 6px; }
+  #reports { margin-top: 0; }
+  .tablewrap { max-height: 400px; overflow: auto; border: 1px solid var(--ink); }
+  .tablewrap[hidden] { display: none; }
+  .tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .tbl th { position: sticky; top: 0; z-index: 1; background: var(--paper); text-align: left; font: 400 12px var(--mono); color: var(--dim); padding: 9px 8px; border-bottom: 1px solid var(--ink); }
+  .tbl td { border-bottom: 1px solid var(--faint); padding: 0 8px; }
+  .tbl input, .tbl select { width: 100%; border: 0; background: transparent; font: 14px/1.3 var(--sans); color: var(--ink); padding: 9px 0; border-radius: 0; text-overflow: ellipsis; }
+  .tbl input:focus, .tbl select:focus { outline: 2px solid var(--for); outline-offset: -1px; box-shadow: none; background: var(--paper); }
+  .tbl .t input, .tbl .g input { font: 12px var(--mono); }
+  .tbl tr.bad td { background: #fbefea; }
+  .tbl tr.bad td:first-child { box-shadow: inset 3px 0 var(--warn); }
+  .tbl .x { text-align: right; padding: 0; }
+  .tbl .x button { border: 0; background: none; padding: 6px 10px; font-size: 17px; color: var(--dim); display: inline-block; }
+  .tbl .x button:hover { background: var(--warn); color: var(--paper); }
+  .hint { margin: 8px 0 0; color: var(--dim); }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* belief over time */
+  svg#belief { display: block; width: 100%; min-width: 760px; height: auto; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  svg#belief text { fill: var(--dim); font: 12px var(--mono); }
+  svg#belief text.lbl { font: 600 14px var(--sans); }
+  #belief.build path.ln { stroke-dasharray: 1; animation: draw 1.6s var(--ease) both; }
+  #belief.build .end { animation: pop .5s var(--ease) 1.4s both; }
+
+  /* collect next */
+  .tasks { list-style: none; counter-reset: t; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .tasks li { counter-increment: t; display: grid; grid-template-columns: 64px 1fr; gap: var(--gut); align-items: baseline; padding: 16px 0; font-size: 17px; line-height: 1.45; }
+  .tasks li::before { content: counter(t, decimal-leading-zero); font: 400 30px/1 var(--serif); color: var(--for); }
+
+  /* graph builds itself; hover card; flash on change */
+  #tree circle { transform-box: fill-box; transform-origin: center; }
+  #tree.build circle { animation: pop .6s var(--ease) both; animation-delay: var(--d); }
+  #tree.build line.echo { stroke-dasharray: 1; animation: draw .8s var(--ease) both; animation-delay: var(--d); }
+  @keyframes pop { from { opacity: 0; transform: scale(.3); } }
+  @keyframes draw { from { stroke-dashoffset: 1; } }
+  #tree .ring { pointer-events: none; }
+  #card { position: fixed; z-index: 10; width: max-content; max-width: 320px; background: var(--paper); border: 1px solid var(--ink); padding: 12px 14px; pointer-events: none; font-size: 14px; line-height: 1.45; animation: cardin .18s var(--ease); }
+  #card[hidden] { display: none; }
+  #card .lab { margin: 0 0 6px; }
+  #card .ct { margin: 6px 0 8px; }
+  #card .cn { margin: 0; font: 12px var(--mono); color: var(--for); }
+  @keyframes cardin { from { opacity: 0; transform: translateY(4px); } }
+  @keyframes flash { from { background-color: rgba(43, 81, 100, .22); } }
+  @keyframes flashfill { from { fill: rgba(43, 81, 100, .22); } }
+  li.flash, .tbl tr.flash td { animation: flash 2.2s var(--ease); }
+  #tree .orow.flash .rowbg { animation: flashfill 2.2s var(--ease); }
+
+  @media (max-width: 860px) {
+    .addgrid > * { grid-column: 1 / -1; }
+    .steps { grid-template-columns: 1fr; }
+    .steps > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--faint); }
+    .tbl { min-width: 640px; }
+    .word, .under, .fields, .side, .sec h2, .sec p { grid-column: 1 / -1; }
+    .cycle { grid-template-columns: repeat(3, 1fr); row-gap: 14px; }
+    #verdicts, .method { grid-template-columns: 1fr; }
+    .method div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--faint); }
+    .v, .v + .v { padding: 24px 0; border-right: 0; border-bottom: 1px solid var(--faint); }
+    li label { grid-template-columns: 28px 1fr; }
+    li .when { grid-column: 2; }
+    li .row { grid-column: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="bar">
+    <b><svg viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 1v8M9 9 4 16M9 9l5 7M9 9v8"/><path d="M3 4h12" stroke-width="1"/></svg>Taproot</b>
+    <span class="mono">Runs offline &middot; no AI &middot; no server</span>
+  </header>
+
+  <section class="hero" aria-labelledby="title">
+    <h1 class="word" id="title">T<i>a</i>pr<i>oo</i>t</h1>
+    <div class="under">
+      <div>
+        <p>How many sources do you <em>really</em> have? Taproot traces every report back to its independent origin, then judges the claim on origins alone.</p>
+        <p class="live" id="live" aria-live="polite"></p>
+      </div>
+      <ol class="cycle" aria-label="Stages of the intelligence cycle Taproot supports">
+        <li class="on"><span></span>Direction</li>
+        <li class="on"><span></span>Collection</li>
+        <li class="on"><span></span>Processing</li>
+        <li class="on"><span></span>Analysis</li>
+        <li class="on"><span></span>Dissemination</li>
+      </ol>
+    </div>
+  </section>
+
+
+  <section class="steps" aria-label="How to use Taproot">
+    <div>
+      <p class="lab">( 01 Load )</p>
+      <h2>Pick a scenario</h2>
+      <p>Two fictional news feeds, ready to analyse.</p>
+      <div class="pick">
+        <button data-demo="0">Harbourford water &middot; 12 reports<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>
+        <button data-demo="1">Kessel border &middot; 37 reports<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>
+      </div>
+    </div>
+    <div>
+      <p class="lab">( 02 Read )</p>
+      <h2>Compare the two verdicts</h2>
+      <p>The big teal number is how many <em>independent</em> sources there really are. The feed&rsquo;s verdict counts every post; Taproot&rsquo;s counts origins only.</p>
+      <a class="jump" href="#now">See the result<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v11M4 9l4 4 4-4"/></svg></a>
+    </div>
+    <div>
+      <p class="lab">( 03 Test )</p>
+      <h2>Try to break it</h2>
+      <p>Untick a source to see if the verdict survives. Hover a dot to see why it was grouped. Add your own report and see where it lands.</p>
+      <a class="jump" href="#work">Add your own<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v11M4 9l4 4 4-4"/></svg></a>
+    </div>
+  </section>
+
+  <section class="now" id="now">
+    <label class="lab" for="claim">( Question )</label>
+    <input type="text" id="claim" placeholder="What are you trying to judge?">
+  </section>
+  <section id="verdicts" aria-live="polite"></section>
+
+  <div id="out" hidden>
+    <div class="sec">
+      <h2>Belief over <i>time</i></h2>
+      <p>How sure you would have been at each moment. Shaded bands are the UK probability yardstick. The gap between the lines is what the echoes cost you.</p>
+    </div>
+    <div class="scroll"><svg id="belief" role="img" aria-label="Line chart of likelihood over time: counting every report, against counting independent origins only."></svg></div>
+
+    <div class="sec">
+      <h2>Family <i>tree</i></h2>
+      <p>Each row is one independent origin. Large dot: the first report. Small dots: the echoes that copied it. Hover a dot to read the report.</p>
+    </div>
+    <div class="scroll"><svg id="tree" role="img" aria-label="Timeline of reports grouped by origin. The list below gives the same information."></svg></div>
+    <div class="legend"><span class="f">for</span><span class="a">against</span><span class="n">neutral</span></div>
+
+    <div class="sec">
+      <h2>Ori<i>gins</i></h2>
+      <p>Untick an origin to see whether the judgement survives without it.</p>
+    </div>
+    <ul id="origins"></ul>
+
+    <div class="sec">
+      <h2>Collect <i>next</i></h2>
+      <p>Direction for the next cycle: what would make this judgement sounder. These also go into the downloaded brief.</p>
+    </div>
+    <ol id="tasks" class="tasks"></ol>
+  </div>
+
+  <div class="sec" id="work">
+    <h2>Your <i>reports</i></h2>
+    <p>Add a report, import a CSV or text file, or edit the table. Results update as you type.</p>
+  </div>
+  <section class="work">
+    <div class="fields">
+      <form id="add" class="add" autocomplete="off">
+        <p class="lab">( Add a report )</p>
+        <div class="addgrid">
+          <label class="c1">Time<input type="time" id="a-time" required></label>
+          <label class="c2">Source<input type="text" id="a-source" maxlength="80" placeholder="@handle, outlet or person" required></label>
+          <fieldset class="c3 seg"><legend>Stance on the question</legend><div>
+            <label><input type="radio" name="a-stance" value="for" checked><span>for</span></label>
+            <label><input type="radio" name="a-stance" value="against"><span>against</span></label>
+            <label><input type="radio" name="a-stance" value="neutral"><span>neutral</span></label>
+          </div></fieldset>
+          <label class="h">Source reliability<select id="a-rel"><option value="A">A &middot; Completely reliable</option><option value="B">B &middot; Usually reliable</option><option value="C" selected>C &middot; Fairly reliable</option><option value="D">D &middot; Not usually reliable</option><option value="E">E &middot; Unreliable</option><option value="F">F &middot; Reliability cannot be judged</option></select></label>
+          <label class="h">Information credibility<select id="a-cred"><option value="1">1 &middot; Confirmed by other sources</option><option value="2">2 &middot; Probably true</option><option value="3" selected>3 &middot; Possibly true</option><option value="4">4 &middot; Doubtful</option><option value="5">5 &middot; Improbable</option><option value="6">6 &middot; Truth cannot be judged</option></select></label>
+          <label class="c5">Report<input type="text" id="a-text" maxlength="600" placeholder="What the report says, as written" required></label>
+          <button type="submit" class="primary c6">Add<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v12M2 8h12"/></svg></button>
+        </div>
+        <p id="status" class="status" aria-live="polite"></p>
+      </form>
+      <div class="view">
+        <p class="lab">( Reports )</p>
+        <div class="switch"><button type="button" id="v-table" aria-pressed="true">Table</button><button type="button" id="v-text" aria-pressed="false">Text</button></div>
+        <span class="count mono" id="count"></span>
+      </div>
+      <div id="drop">
+        <div class="tablewrap" id="tablewrap">
+          <table class="tbl">
+            <colgroup><col style="width:92px"><col style="width:22%"><col style="width:58px"><col style="width:96px"><col><col style="width:40px"></colgroup>
+            <thead><tr><th>Time</th><th>Source</th><th>Grade</th><th>Stance</th><th>Report</th><th><span class="vh">Delete</span></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <textarea id="reports" spellcheck="false" aria-label="Reports, one per line" aria-describedby="fmt" hidden></textarea>
+        <p class="hint mono">Drop a .csv or .txt file here to import it, or use Import file.</p>
+      </div>
+    </div>
+    <div class="side">
+      <div>
+        <p class="lab">( One report per line )</p>
+        <p class="key" id="fmt"><b>YYYY-MM-DD HH:MM</b> (or HH:MM) | <b>source</b> | <b>A1&ndash;F6</b> | <b>for / against / neutral</b> | <b>text</b></p>
+      </div>
+      <div class="actions">
+        <button class="primary" id="run">Analyse<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>
+        <button id="import" type="button">Import file (.csv / .txt)<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 14V5M4 9l4-4 4 4M3 2h10"/></svg></button>
+        <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" hidden>
+        <button id="brief">Download brief (.md)<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg></button>
+        <button id="csv">Download origins (.csv)<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg></button>
+      </div>
+      <p id="errors" role="alert"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="how">
+    <div class="sec">
+      <h2 id="how">How it <i>decides</i></h2>
+      <p>Every step is a rule you can read and argue with. Nothing is sent anywhere.</p>
+    </div>
+    <div class="method">
+      <div>
+        <p class="lab">( 01 Grade )</p>
+        <h3>Admiralty grades become weights</h3>
+        <p>Source reliability (A&ndash;F) times information credibility (1&ndash;6). <code>A1</code> counts 1.0, <code>B2</code> 0.64, <code>C3</code> 0.36, <code>E4</code> 0.05.</p>
+        <p>These numbers are our calibration, not a standard.</p>
+      </div>
+      <div>
+        <p class="lab">( 02 Collapse )</p>
+        <h3>An echo joins its origin</h3>
+        <ul>
+          <li>it shares the same image or link,</li>
+          <li>it names the earlier source,</li>
+          <li>it repeats 40% or more of the earlier wording, or</li>
+          <li>the same source says the same thing again.</li>
+        </ul>
+        <p>A denial that quotes a claim is never counted as an echo of it.</p>
+      </div>
+      <div>
+        <p class="lab">( 03 Judge )</p>
+        <h3>Only origins vote</h3>
+        <p>Each origin moves the odds by its weight, for or against; neutral reports don&rsquo;t move them. The result is worded on the UK PHIA probability yardstick.</p>
+        <p>Warnings: a <b>caveat lost</b> when a copy states firmly what the origin hedged, and a <b>burst</b> when more than 3 copies land within 10 minutes.</p>
+      </div>
+      <div>
+        <p class="lab">( 04 Limits )</p>
+        <h3>What it can&rsquo;t see</h3>
+        <p>Paraphrase and translation slip past the wording check. Two accounts run by one person look independent.</p>
+        <p>The verdict is a prompt; the analyst decides. Untick any origin to test it.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="mono"><span>Taproot &middot; SpyHack 2026 &middot; Intelligence Evolved</span><span>Origins, not copies.</span></footer>
+</div>
+
+<div id="card" role="tooltip" hidden></div>
+
+<script src="engine.js?v=6"></script><!-- bump v when engine.js changes: browsers cache it -->
+<script>
+  const $ = id => document.getElementById(id);
+  const COLOUR = { for: 'var(--for)', against: 'var(--against)', neutral: 'var(--neutral)' };
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let reports = [], excluded = new Set(), result = null, lastOrigins = null;
+
+  // all report text is untrusted: build with textContent only, never innerHTML
+  function el(tag, props = {}, ...kids) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...kids);
+    return node;
+  }
+  function svg(tag, attrs, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  // odometer: one column of 0-9 per digit, rolled from `from` to `to`
+  function odometer(from, to) {
+    const width = String(Math.max(from, to)).length;
+    const pad = n => String(n).padStart(width, ' ');
+    const box = el('div', { className: 'num', role: 'img', ariaLabel: String(to) });
+    const cols = [...pad(from)].map(() => {
+      const strip = el('span', {}, ...[' ', ...'0123456789'].map(d => el('i', { textContent: d })));
+      box.append(el('span', { className: 'digit', ariaHidden: 'true' }, strip));
+      return strip;
+    });
+    const set = n => [...pad(n)].forEach((d, i) => { cols[i].style.transform = `translateY(-${(d === ' ' ? 0 : +d + 1) * 0.85}em)`; });
+    set(from);
+    if (from !== to) requestAnimationFrame(() => requestAnimationFrame(() => set(to)));
+    return box;
+  }
+
+  // live: an edit while working; the count rolls from the last result and the graph doesn't replay its build
+  function run(live = false) {
+    const parsed = Taproot.parse($('reports').value);
+    reports = parsed.reports;
+    excluded = new Set();
+    if (!live) lastOrigins = null;
+    $('errors').textContent = parsed.errors.join('\n');
+    $('count').textContent = `${reports.length} ${reports.length === 1 ? 'report' : 'reports'}` + (parsed.errors.length ? ` \u00b7 ${parsed.errors.length} to fix` : '');
+    render(!live);
+  }
+
+  function render(build = false) {
+    result = reports.length ? Taproot.analyse(reports, excluded) : null;
+    $('verdicts').replaceChildren();
+    $('out').hidden = !result;
+    if (!result) { $('live').textContent = 'Pick a scenario below, or add your own reports.'; return; }
+    const lb = result.loadBearing, n = result.origins.length;
+    $('live').replaceChildren(
+      el('b', { textContent: `${reports.length} ${reports.length === 1 ? 'report' : 'reports'} \u2192 ${n} independent ${n === 1 ? 'origin' : 'origins'}.` }),
+      ' The feed says ', el('em', { textContent: result.naive.term.toLowerCase() }),
+      '; the evidence says ', el('em', { className: 'for', textContent: result.term.toLowerCase() }), '.');
+    // the one motion moment: on a fresh analysis the report count rolls down to the origin count
+    const from = still.matches ? n : (lastOrigins ?? reports.length);
+    lastOrigins = n;
+    $('verdicts').append(
+      el('div', { className: 'v' },
+        el('p', { className: 'lab', textContent: '( Every report counted )' }),
+        el('div', { className: 'num', textContent: reports.length }),
+        el('p', { className: 'term', textContent: result.naive.term }),
+        el('p', { className: 'note', textContent: 'What a quick read of the feed suggests' })),
+      el('div', { className: 'v real' },
+        el('p', { className: 'lab', textContent: '( Independent origins only )' }),
+        odometer(from, n),
+        el('p', { className: 'term', textContent: result.term }),
+        el('p', { className: 'note', textContent: `Confidence: ${result.confidence}. Suggested; the analyst decides.` })),
+      el('div', { className: 'v' },
+        el('p', { className: 'lab', textContent: '( Judgement hangs most on )' }),
+        el('div', { className: 'num src', textContent: lb ? lb.report.source : 'Nothing yet' }),
+        el('p', { className: 'term', textContent: lb ? `Without it: ${lb.term}` : '' }),
+        el('p', { className: 'note', textContent: lb ? `${lb.report.grade}, ${lb.report.stance}, ${lb.report.time}` : 'No evidence for or against' })));
+    drawTree(build);
+    drawBelief(build);
+    listOrigins();
+    $('tasks').replaceChildren(...Taproot.tasks(result, excluded).map(t => el('li', { textContent: t })));
+  }
+
+  // radius maps Admiralty reliability to size: a strong source is a big solid dot, a weak one small and hollow
+  const rad = (r, origin) => (origin ? 5 : 3) + Taproot.weight(r) * (origin ? 7 : 4);
+  const hollow = r => Taproot.weight(r) < 0.3;
+
+  // highlight a graph row and its list entry together, in either direction
+  function setHot(oid, on) {
+    document.querySelectorAll(`[data-oid="${oid}"]`).forEach(n => n.classList.toggle('hot', on));
+  }
+
+  const clock = m => { m = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+
+  // belief over time: shares the family tree's time axis so the two read together
+  function drawBelief(build) {
+    const box = $('belief'), W = 1200, LEFT = 210, TOP = 12, PH = 240, H = TOP + PH + 30;
+    const times = reports.map(r => r.minutes);
+    const min = Math.min(...times), span = Math.max(...times) - min || 1;
+    const x = m => LEFT + (m - min) / span * (W - LEFT - 30), y = p => TOP + (1 - p) * PH;
+    box.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    box.setAttribute('class', build && !still.matches ? 'build' : '');
+    box.replaceChildren();
+    let lo = 0;
+    Taproot.BANDS.forEach(([hi, name], i) => {
+      hi = Math.min(hi, 1);
+      box.append(svg('rect', { x: LEFT, y: y(hi), width: W - 30 - LEFT, height: y(lo) - y(hi), fill: i % 2 ? 'var(--wash)' : 'var(--paper)' }));
+      box.append(svg('text', { x: 0, y: (y(lo) + y(hi)) / 2 + 4 }, name));
+      lo = hi;
+    });
+    const pts = Taproot.timeline(reports, excluded);
+    const path = k => pts.map((p, i) => (i ? `H${x(p.minutes).toFixed(1)}V` : `M${x(p.minutes).toFixed(1)} `) + y(p[k]).toFixed(1)).join('') + `H${W - 30}`;
+    box.append(svg('path', { class: 'ln', pathLength: 1, d: path('naive'), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1.5, opacity: .6 }));
+    box.append(svg('path', { class: 'ln', pathLength: 1, d: path('p'), fill: 'none', stroke: 'var(--for)', 'stroke-width': 3 }));
+    const last = pts[pts.length - 1];
+    let yn = y(last.naive) - 10, yp = y(last.p) - 10;
+    if (Math.abs(yn - yp) < 20) (last.naive >= last.p ? (yp += 30) : (yn += 30));
+    box.append(svg('text', { class: 'lbl end', x: W - 34, y: yn, 'text-anchor': 'end', fill: 'var(--ink)' }, `Every report \u00b7 ${Taproot.term(last.naive)}`));
+    box.append(svg('text', { class: 'lbl end', x: W - 34, y: yp, 'text-anchor': 'end', fill: 'var(--for)' }, `Independent origins \u00b7 ${Taproot.term(last.p)}`));
+    box.append(svg('text', { x: LEFT, y: H - 8 }, clock(min)), svg('text', { x: W - 30, y: H - 8, 'text-anchor': 'end' }, clock(min + span)));
+  }
+
+  const info = new Map(); // report id -> what the hover card shows
+  function drawTree(build) {
+    const tree = $('tree'), W = 1200, ROW = 56, LEFT = 210, TOP = 34;
+    const times = reports.map(r => r.minutes);
+    const min = Math.min(...times), span = Math.max(...times) - min || 1;
+    const rows = result.origins.length;
+    const barY = TOP + rows * ROW + 26, H = barY + 34;
+    tree.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    tree.replaceChildren();
+    tree.setAttribute('class', build && !still.matches ? 'build' : '');
+    info.clear();
+    const at = m => `--d:${((m - min) / span * 1.4).toFixed(2)}s`; // build order follows the clock
+    const x = m => LEFT + (m - min) / span * (W - LEFT - 30);
+    const lb = result.loadBearing && result.loadBearing.report.id;
+
+    result.origins.forEach((o, row) => {
+      const cy = TOP + row * ROW + ROW / 2, out = excluded.has(o.report.id);
+      const g = svg('g', { 'data-oid': o.report.id, class: 'orow' + (out ? ' out' : '') });
+      g.append(svg('rect', { class: 'rowbg', x: 0, y: TOP + row * ROW, width: W, height: ROW }));
+      g.addEventListener('mouseenter', () => setHot(o.report.id, true));
+      g.addEventListener('mouseleave', () => setHot(o.report.id, false));
+      // left zone: the source, and the collapse it stands for
+      g.append(svg('text', { x: 0, y: cy - 2, class: 'src' }, o.report.source));
+      if (o.echoes.length) g.append(svg('text', { x: 0, y: cy + 13, class: 't' }, `${o.echoes.length + 1} posts → 1`));
+      const warn = [o.drift && 'caveat lost', o.burst && 'burst'].filter(Boolean).join(' · ');
+      if (warn) g.append(svg('text', { x: 0, y: cy + (o.echoes.length ? 26 : 13), class: 't warn' }, warn));
+      // echoes fold back into the origin dot
+      o.echoes.forEach((e, i) => {
+        const ey = cy + (i % 2 ? 11 : -11);
+        g.append(svg('line', { class: 'echo', pathLength: 1, style: at(e.report.minutes), x1: x(e.report.minutes), y1: ey, x2: x(o.report.minutes), y2: cy, stroke: 'var(--ink)', 'stroke-width': 1, opacity: .3 }));
+        g.append(svg('circle', { 'data-rid': e.report.id, style: at(e.report.minutes), cx: x(e.report.minutes), cy: ey, r: rad(e.report), fill: hollow(e.report) ? 'var(--paper)' : COLOUR[e.report.stance], stroke: COLOUR[e.report.stance], 'stroke-width': 1 }));
+        info.set(String(e.report.id), { r: e.report, note: `Copies ${e.parent.source} (${e.reason})` + (e.parent === o.report ? '' : ` \u00b7 origin ${o.report.source}`) });
+      });
+      if (o.report.id === lb) g.append(svg('circle', { class: 'ring', style: at(o.report.minutes), cx: x(o.report.minutes), cy, r: rad(o.report, 1) + 5, fill: 'none', stroke: 'var(--for)', 'stroke-width': 1.5 }));
+      g.append(svg('circle', { 'data-rid': o.report.id, style: at(o.report.minutes), cx: x(o.report.minutes), cy, r: rad(o.report, 1), fill: hollow(o.report) ? 'var(--paper)' : COLOUR[o.report.stance], stroke: COLOUR[o.report.stance], 'stroke-width': 1.5 }));
+      const n = o.echoes.length;
+      info.set(String(o.report.id), { r: o.report, note: n ? `Independent origin \u00b7 copied ${n} ${n === 1 ? 'time' : 'times'}` : 'Independent origin \u00b7 no copies' });
+      if (o.report.id === lb) info.get(String(o.report.id)).note += ' \u00b7 the judgement hangs most on this';
+      tree.append(g);
+    });
+
+    // for / against balance, weighted by the reliability of the counted origins
+    const liveO = result.origins.filter(o => !excluded.has(o.report.id));
+    const wsum = s => liveO.filter(o => o.report.stance === s).reduce((t, o) => t + Taproot.weight(o.report), 0);
+    const f = wsum('for'), ag = wsum('against'), total = f + ag, bw = W - 30 - LEFT;
+    tree.append(svg('line', { x1: LEFT, y1: barY - 10, x2: W - 30, y2: barY - 10, stroke: 'var(--faint)', 'stroke-width': 1 }));
+    if (total) {
+      tree.append(svg('rect', { x: LEFT, y: barY, width: bw * f / total, height: 12, fill: 'var(--for)' }));
+      tree.append(svg('rect', { x: LEFT + bw * f / total, y: barY, width: bw * ag / total, height: 12, fill: 'var(--against)' }));
+    } else {
+      tree.append(svg('rect', { x: LEFT, y: barY, width: bw, height: 12, fill: 'var(--faint)' }));
+    }
+    tree.append(svg('text', { x: 0, y: barY + 10, class: 't' }, 'Balance'));
+    tree.append(svg('text', { x: LEFT, y: barY + 28, class: 't', fill: 'var(--for)' }, `for ${f.toFixed(1)}`));
+    tree.append(svg('text', { x: W - 30, y: barY + 28, class: 't', fill: 'var(--against)', 'text-anchor': 'end' }, `against ${ag.toFixed(1)}`));
+
+    tree.append(svg('text', { class: 't', x: LEFT, y: 16 }, clock(min)), svg('text', { class: 't', x: W - 30, y: 16, 'text-anchor': 'end' }, clock(min + span)));
+  }
+
+  function listOrigins() {
+    $('origins').replaceChildren(...result.origins.map(o => {
+      const r = o.report;
+      const box = el('input', { type: 'checkbox', checked: !excluded.has(r.id) });
+      box.setAttribute('aria-label', `Count ${r.source}`);
+      box.addEventListener('change', () => {
+        box.checked ? excluded.delete(r.id) : excluded.add(r.id);
+        render();
+        $('origins').querySelectorAll('input')[result.origins.findIndex(x => x.report.id === r.id)].focus();
+      });
+      const row = el('div', { className: 'row' },
+        el('span', { className: 'src-name', textContent: r.source }),
+        el('span', { className: `tag ${r.stance}`, textContent: `${r.grade} ${r.stance}` }),
+        el('span', { className: 'tag', textContent: `${o.echoes.length} ${o.echoes.length === 1 ? 'echo' : 'echoes'}` }),
+        ...(o.drift ? [el('span', { className: 'tag warn', textContent: 'caveat lost' })] : []),
+        ...(o.burst ? [el('span', { className: 'tag warn', textContent: 'sudden burst' })] : []),
+        el('p', { className: 'body', textContent: r.text }),
+        ...(o.drift ? [el('p', { className: 'meta', textContent: `Hedged here, stated firmly by ${o.drift.source} at ${o.drift.time}: "${o.drift.text}"` })] : []),
+        ...(o.echoes.length ? [el('p', { className: 'meta', textContent: 'Echoed by: ' + o.echoes.map(e => `${e.report.source} (${e.reason})`).join(', ') })] : []));
+      const li = el('li', { className: excluded.has(r.id) ? 'out' : '' },
+        el('label', {}, box, el('span', { className: 'when', textContent: r.time }), row));
+      li.dataset.oid = r.id;
+      li.addEventListener('mouseenter', () => setHot(r.id, true));
+      li.addEventListener('mouseleave', () => setHot(r.id, false));
+      return li;
+    }));
+  }
+
+  function download(name, text, type) {
+    const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000); // revoking at once can cancel the download
+  }
+
+  // ---- hover card: who said it, how it was graded, and why it was grouped ----
+  const card = $('card');
+  function place(e) {
+    const w = card.offsetWidth, h = card.offsetHeight;
+    let left = e.clientX + 16, top = e.clientY + 16;
+    if (left + w > innerWidth - 8) left = e.clientX - w - 16;
+    if (top + h > innerHeight - 8) top = e.clientY - h - 16;
+    card.style.left = left + 'px'; card.style.top = top + 'px';
+  }
+  $('tree').addEventListener('mouseover', e => {
+    const i = info.get(e.target.dataset && e.target.dataset.rid);
+    if (!i) return;
+    card.replaceChildren(
+      el('p', { className: 'lab', textContent: `( ${i.r.time} · ${i.r.grade} · ${i.r.stance} )` }),
+      el('b', { textContent: i.r.source }),
+      el('p', { className: 'ct', textContent: i.r.text }),
+      el('p', { className: 'cn', textContent: i.note }));
+    card.hidden = false;
+    place(e);
+  });
+  $('tree').addEventListener('mousemove', e => { if (!card.hidden) place(e); });
+  $('tree').addEventListener('mouseout', e => { if (e.target.dataset && e.target.dataset.rid) card.hidden = true; });
+
+  // ---- flash what changed ----
+  function flash(oid) {
+    document.querySelectorAll(`[data-oid="${oid}"]`).forEach(n => {
+      n.classList.remove('flash'); void n.getBoundingClientRect(); n.classList.add('flash');
+    });
+  }
+  function status(msg, warn = false) { $('status').textContent = msg; $('status').classList.toggle('warn', warn); }
+
+  // ---- the text box is the single source of truth; the table edits its lines ----
+  const SKIP = /^\s*(#|$)/;
+  const clean = v => v.replace(/[|\r\n]+/g, ' ').trim();
+  const ok = line => !Taproot.parse(line).errors.length;
+  const tableOn = () => !$('tablewrap').hidden;
+  const inp = (value, label) => el('input', { type: 'text', value, ariaLabel: label, spellcheck: false });
+  function stanceSelect(v) {
+    const s = el('select', { ariaLabel: 'Stance' }, ...['for', 'against', 'neutral'].map(x => el('option', { value: x, textContent: x })));
+    if (!['for', 'against', 'neutral'].includes(v.toLowerCase())) s.prepend(el('option', { value: v, textContent: v || '?' }));
+    s.value = ['for', 'against', 'neutral'].includes(v.toLowerCase()) ? v.toLowerCase() : v;
+    return s;
+  }
+  function buildTable() {
+    const rows = [];
+    $('reports').value.split('\n').forEach((line, i) => {
+      if (SKIP.test(line)) return;
+      const p = line.split('|').map(x => x.trim());
+      const tr = el('tr', { className: ok(line) ? '' : 'bad' });
+      tr.dataset.line = i;
+      if (p.length >= 5) tr.append(
+        el('td', { className: 't' }, inp(p[0], 'Time')), el('td', {}, inp(p[1], 'Source')),
+        el('td', { className: 'g' }, inp(p[2], 'Grade')), el('td', {}, stanceSelect(p[3])),
+        el('td', {}, inp(p.slice(4).join(' | '), 'Report text')));
+      else tr.append(el('td', { colSpan: 5 }, inp(line, `Line ${i + 1} cannot be read: use time | source | grade | stance | text`)));
+      tr.append(el('td', { className: 'x' }, el('button', { type: 'button', textContent: '×', ariaLabel: `Delete line ${i + 1}` })));
+      rows.push(tr);
+    });
+    $('rows').replaceChildren(...rows);
+  }
+  let timer;
+  function edited() { save(); clearTimeout(timer); timer = setTimeout(() => run(true), 450); }
+  $('rows').addEventListener('input', e => {
+    const tr = e.target.closest('tr'), i = +tr.dataset.line;
+    const v = [...tr.querySelectorAll('input, select')].map(n => n.value);
+    const line = v.length === 1 ? v[0] : [...v.slice(0, 4).map(clean), v[4].replace(/[\r\n]+/g, ' ')].join(' | ');
+    const lines = $('reports').value.split('\n');
+    lines[i] = line;
+    $('reports').value = lines.join('\n');
+    tr.classList.toggle('bad', !ok(line));
+    edited();
+  });
+  $('rows').addEventListener('click', e => {
+    if (!e.target.closest('.x button')) return;
+    const lines = $('reports').value.split('\n');
+    lines.splice(+e.target.closest('tr').dataset.line, 1);
+    $('reports').value = lines.join('\n');
+    buildTable(); save(); clearTimeout(timer); run(true);
+  });
+  function setView(v) {
+    const table = v === 'table';
+    $('tablewrap').hidden = !table; $('reports').hidden = table;
+    $('v-table').setAttribute('aria-pressed', table); $('v-text').setAttribute('aria-pressed', !table);
+    if (table) buildTable();
+    localStorage.setItem('view', v);
+  }
+  $('v-table').addEventListener('click', () => setView('table'));
+  $('v-text').addEventListener('click', () => setView('text'));
+
+  // ---- add a report: no format to learn ----
+  const pad2 = n => String(n).padStart(2, '0');
+  const now = () => { const d = new Date(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+  $('a-time').value = now();
+  $('add').addEventListener('submit', e => {
+    e.preventDefault();
+    const source = clean($('a-source').value), text = clean($('a-text').value);
+    if (!source || !text) return status('Add a source and what the report says.', true);
+    const kept = $('reports').value.replace(/\s+$/, '');
+    const last = kept.split('\n').filter(l => !SKIP.test(l)).pop() || '';
+    const day = /^(\d{4}-\d{2}-\d{2})\s/.exec(last); // match the date style of what's already there
+    const stance = document.querySelector('[name=a-stance]:checked').value;
+    $('reports').value = (kept ? kept + '\n' : '') + [(day ? day[1] + ' ' : '') + $('a-time').value, source, $('a-rel').value + $('a-cred').value, stance, text].join(' | ');
+    save(); clearTimeout(timer); run(true);
+    const id = reports.length - 1;
+    const o = result && result.origins.find(o => o.report.id === id || o.echoes.some(x => x.report.id === id));
+    if (o) {
+      flash(o.report.id);
+      const echo = o.echoes.find(x => x.report.id === id);
+      status((echo ? `Counted as a copy of ${echo.parent.source} (${echo.reason}). Still ${result.origins.length} independent origins`
+        : `New independent origin. Now ${result.origins.length} origins from ${reports.length} reports`) + `; verdict: ${result.term.toLowerCase()}.`);
+    }
+    if (tableOn()) {
+      buildTable();
+      const tr = $('rows').lastElementChild;
+      if (tr) { tr.classList.add('flash'); $('tablewrap').scrollTop = $('tablewrap').scrollHeight; }
+    }
+    $('a-source').value = ''; $('a-text').value = ''; $('a-source').focus();
+  });
+
+  // ---- import a file: click or drop ----
+  async function importFile(file) {
+    if (file.size > 2e6) return status(`${file.name} is over 2 MB, too big to import.`, true);
+    let text = (await file.text()).replace(/^﻿/, '');
+    if (/\.csv$/i.test(file.name)) {
+      const c = Taproot.fromCsv(text);
+      if (c.error) return status(c.error, true);
+      text = c.text;
+    }
+    const cur = $('reports').value.trim();
+    const stock = !cur || Taproot.SCENARIOS.some(x => x.text === $('reports').value);
+    $('reports').value = stock ? text : cur + '\n' + text;
+    if (stock && Taproot.SCENARIOS.some(x => x.claim === $('claim').value)) $('claim').value = '';
+    save(); clearTimeout(timer); run();
+    if (tableOn()) buildTable();
+    const got = Taproot.parse(text);
+    status(`Imported ${got.reports.length} ${got.reports.length === 1 ? 'report' : 'reports'} from ${file.name}${stock ? '' : ', added to yours'}`
+      + (got.errors.length ? `. ${got.errors.length} ${got.errors.length === 1 ? 'line needs' : 'lines need'} fixing (marked red).` : '.'), got.errors.length > 0);
+  }
+  $('import').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', () => { if ($('file').files[0]) importFile($('file').files[0]); $('file').value = ''; });
+  const drop = $('drop');
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]); });
+
+  // keep typed reports across an accidental reload
+  function save() { localStorage.setItem('claim', $('claim').value); localStorage.setItem('reports', $('reports').value); }
+  $('claim').value = localStorage.getItem('claim') ?? Taproot.SCENARIOS[0].claim;
+  $('reports').value = localStorage.getItem('reports') ?? Taproot.SAMPLE;
+  $('claim').addEventListener('input', save);
+  $('reports').addEventListener('input', edited);
+
+  $('run').addEventListener('click', () => run());
+  document.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', () => {
+    const d = Taproot.SCENARIOS[b.dataset.demo];
+    const own = !Taproot.SCENARIOS.some(x => x.text === $('reports').value) && $('reports').value.trim();
+    if (own && !confirm('Replace your reports with the demo?')) return;
+    $('claim').value = d.claim; $('reports').value = d.text; save();
+    if (tableOn()) buildTable();
+    status('');
+    // bring the verdicts on screen first, so the count rolls where the judge is looking
+    $('now').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' });
+    setTimeout(() => run(), still.matches ? 0 : 500);
+  }));
+  $('brief').addEventListener('click', () => result && download('assessment.md', Taproot.brief($('claim').value, result, excluded), 'text/markdown'));
+  $('csv').addEventListener('click', () => result && download('origins.csv', Taproot.csv(result), 'text/csv'));
+  setView(localStorage.getItem('view') || 'table');
+  run();
+</script>
+</html>

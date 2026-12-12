@@ -1,0 +1,265 @@
+{
+  "relations": {
+    "Voytan 2019 (site-calibrated)": {
+      "A": 4.13,
+      "B": 0.9,
+      "weight": 0.5,
+      "source": "Voytan, Lay, Chaves & Ohman, JGR Solid Earth 2019, doi:10.1029/2019JB017418"
+    },
+    "Bowers 2001 (Novaya Zemlya hard rock)": {
+      "A": 4.25,
+      "B": 0.75,
+      "weight": 0.25,
+      "source": "Bowers et al. 2001, as used by Gaebler et al., Solid Earth 2019"
+    },
+    "Ringdal 1992 (Semipalatinsk)": {
+      "A": 4.45,
+      "B": 0.75,
+      "weight": 0.25,
+      "source": "Ringdal, Marshall & Alewine 1992, GJI"
+    }
+  },
+  "tests": [
+    {
+      "label": "2006",
+      "date": "2006-10-09",
+      "mb": 4.3,
+      "preferred_kt": 1.5,
+      "by_relation_kt": {
+        "Voytan 2019 (site-calibrated)": 1.5,
+        "Bowers 2001 (Novaya Zemlya hard rock)": 1.2,
+        "Ringdal 1992 (Semipalatinsk)": 0.6
+      },
+      "mc_median_kt": 1.3,
+      "mc_p5_kt": 0.5,
+      "mc_p95_kt": 2.2,
+      "hiroshimas": 0.1,
+      "published": {
+        "Voytan 2019, P-wave modelling": [
+          2.6,
+          1.4,
+          4.5
+        ],
+        "Lu et al. 2024, Lg-wave spectra": [
+          4.6,
+          4.6,
+          4.6
+        ]
+      }
+    },
+    {
+      "label": "2009",
+      "date": "2009-05-25",
+      "mb": 4.7,
+      "preferred_kt": 4.3,
+      "by_relation_kt": {
+        "Voytan 2019 (site-calibrated)": 4.3,
+        "Bowers 2001 (Novaya Zemlya hard rock)": 4.0,
+        "Ringdal 1992 (Semipalatinsk)": 2.2
+      },
+      "mc_median_kt": 3.8,
+      "mc_p5_kt": 1.7,
+      "mc_p95_kt": 6.3,
+      "hiroshimas": 0.3,
+      "published": {
+        "Voytan 2019, P-wave modelling": [
+          6.8,
+          4.4,
+          9.8
+        ],
+        "Lu et al. 2024, Lg-wave spectra": [
+          8.5,
+          8.5,
+          8.5
+        ]
+      }
+    },
+    {
+      "label": "2013",
+      "date": "2013-02-12",
+      "mb": 5.1,
+      "preferred_kt": 12.0,
+      "by_relation_kt": {
+        "Voytan 2019 (site-calibrated)": 12.0,
+        "Bowers 2001 (Novaya Zemlya hard rock)": 13.6,
+        "Ringdal 1992 (Semipalatinsk)": 7.4
+      },
+      "mc_median_kt": 11.3,
+      "mc_p5_kt": 5.6,
+      "mc_p95_kt": 19.1,
+      "hiroshimas": 0.8,
+      "published": {
+        "Voytan 2019, P-wave modelling": [
+          16.1,
+          8.6,
+          27.6
+        ],
+        "Lu et al. 2024, Lg-wave spectra": [
+          19.9,
+          19.9,
+          19.9
+        ]
+      }
+    },
+    {
+      "label": "2016a",
+      "date": "2016-01-06",
+      "mb": 5.1,
+      "preferred_kt": 12.0,
+      "by_relation_kt": {
+        "Voytan 2019 (site-calibrated)": 12.0,
+        "Bowers 2001 (Novaya Zemlya hard rock)": 13.6,
+        "Ringdal 1992 (Semipalatinsk)": 7.4
+      },
+      "mc_median_kt": 11.3,
+      "mc_p5_kt": 5.6,
+      "mc_p95_kt": 19.1,
+      "hiroshimas": 0.8,
+      "published": {
+        "Voytan 2019, P-wave modelling": [
+          11.9,
+          6.9,
+          19.0
+        ],
+        "Lu et al. 2024, Lg-wave spectra": [
+          20.9,
+          20.9,
+          20.9
+        ]
+      }
+    },
+    {
+      "label": "2016b",
+      "date": "2016-09-09",
+      "mb": 5.3,
+      "preferred_kt": 20.0,
+      "by_relation_kt": {
+        "Voytan 2019 (site-calibrated)": 20.0,
+        "Bowers 2001 (Novaya Zemlya hard rock)": 25.1,
+        "Ringdal 1992 (Semipalatinsk)": 13.6
+      },
+      "mc_median_kt": 19.4,
+      "mc_p5_kt": 10.3,
+      "mc_p95_kt": 34.1,
+      "hiroshimas": 1.3,
+      "published": {
+        "Voytan 2019, P-wave modelling": [
+          18.8,
+          12.8,
+          27.1
+        ],
+        "Lu et al. 2024, Lg-wave spectra": [
+          24.7,
+          24.7,
+          24.7
+        ]
+      }
+    },
+    {
+      "label": "2017",
+      "date": "2017-09-03",
+      "mb": 6.3,
+      "preferred_kt": 257.7,
+      "by_relation_kt": {
+        "Voytan 2019 (site-calibrated)": 257.7,
+        "Bowers 2001 (Novaya Zemlya hard rock)": 541.2,
+        "Ringdal 1992 (Semipalatinsk)": 292.9
+      },
+      "mc_median_kt": 299.7,
+      "mc_p5_kt": 177.6,
+      "mc_p95_kt": 704.1,
+      "hiroshimas": 17.2,
+      "published": {
+        "Voytan 2019, P-wave modelling": [
+          230,
+          180,
+          280
+        ],
+        "Lu et al. 2024, Lg-wave spectra": [
+          337.4,
+          337.4,
+          337.4
+        ]
+      }
+    }
+  ],
+  "growth": {
+    "trend_slope_log10_per_year_first5": 0.101,
+    "doubling_years_first5": 2.97,
+    "doubling_years_2006_2017": 1.47,
+    "overall_factor_2006_2017": 172.0,
+    "trend_prediction_2017_kt": 24.5,
+    "jump_vs_trend": 10.5
+  },
+  "gaps_years": [
+    2.62,
+    3.72,
+    2.89,
+    0.67,
+    0.98
+  ],
+  "years_since_last_test": 9.27,
+  "post_2017_events": [
+    {
+      "time": "2017-09-03T03:38:31.810Z",
+      "mag": 4.1,
+      "magType": "ml",
+      "minutes_after_2017": 8.5
+    },
+    {
+      "time": "2017-09-23T08:29:16.810Z",
+      "mag": 3.6,
+      "magType": "ml",
+      "minutes_after_2017": 29099.3
+    },
+    {
+      "time": "2017-10-12T16:41:08.670Z",
+      "mag": 2.9,
+      "magType": "mb_lg",
+      "minutes_after_2017": 56951.1
+    }
+  ],
+  "seventh_test_scenarios": [
+    {
+      "scenario": "Small tactical warhead",
+      "kt": 5,
+      "mb_preferred": 4.8,
+      "mb_range": [
+        4.8,
+        5.0
+      ]
+    },
+    {
+      "scenario": "Hiroshima-size",
+      "kt": 15,
+      "mb_preferred": 5.2,
+      "mb_range": [
+        5.1,
+        5.3
+      ]
+    },
+    {
+      "scenario": "Repeat of 2017",
+      "kt": 250,
+      "mb_preferred": 6.3,
+      "mb_range": [
+        6.0,
+        6.3
+      ]
+    },
+    {
+      "scenario": "Half-megaton",
+      "kt": 500,
+      "mb_preferred": 6.6,
+      "mb_range": [
+        6.3,
+        6.6
+      ]
+    }
+  ],
+  "reference": {
+    "hiroshima_kt": 15.0,
+    "nagasaki_kt": 21.0
+  },
+  "data_source": "USGS ComCat FDSN query, box 40.9-41.6N 128.7-129.4E, M>=2, 2006-01-01 to 2026-12-12"
+}
